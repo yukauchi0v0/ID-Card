@@ -8,3 +8,4 @@ node_modules/
 
 # 本機測試用的假卡片包（不是正式內容）
 /cards/test-card/
+tools/move-session.mjs
