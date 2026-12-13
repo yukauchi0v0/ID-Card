@@ -1,14 +1,37 @@
-# ID Card · WebAR
+# 新版專題 · IDCARD
+
+NFC 名片 × WebAR 專題，內含兩個網站：
+
+1. **ID Card 製作端** — 上傳卡蓋圖案、編輯名片內容、編譯 AR、存到雲端、發布並產生 QR。
+2. **主網頁** — 品牌形象首頁（版式參考 vvfy-studio，RWD 流體排版），圖片一律使用 `主網頁/images/placeholder.jpg` 佔位。
 
 用悠遊卡滑蓋卡套的不同圖案當識別 target，掃到哪一格，就在卡片上方顯示對應的平面內容。支援文字、照片、上傳影片、YouTube／Vimeo、互動網頁與 PDF。
 
-現在分成三個入口：
+## 線上網址
+
+| 網站 | 網址 |
+| --- | --- |
+| **ID Card 製作網頁**（studio） | https://yukauchi0v0.github.io/new-project-idcard/studio.html |
+| **主網頁**（形象首頁） | [https://yukauchi0v0.github.io/new-project-idcard/主網頁/index.html](https://yukauchi0v0.github.io/new-project-idcard/%E4%B8%BB%E7%B6%B2%E9%A0%81/index.html) |
+| 製作端入口（首頁） | https://yukauchi0v0.github.io/new-project-idcard/ |
+| 觀看端（掃 QR 後的頁面） | `https://yukauchi0v0.github.io/new-project-idcard/viewer.html?card=<8 碼代碼>` |
+
+> 主網頁的資料夾名是中文，網址會顯示成 `%E4%B8%BB%E7%B6%B2%E9%A0%81`；上表第二列的連結可直接點。
+
+### 主網頁包含什麼
+
+- Hero 輪播、Solutions、四個改變卡片、Numbers、作品集（12 個案例）、合作夥伴橫向輪播、部落格、FAQ、CTA、Footer
+- 作品集磁磚與下方輪播都可點擊，跳到 `主網頁/case.html?slug=case-01`～`case-12` 案例頁
+- 流體 RWD：以 `clamp()` 依螢幕寬度縮放，桌機、平板、手機都沒有橫向捲軸與文字重疊
+- 輪播持續移動（hover 不暫停），速度約 26px/s
+
+### 製作端的三個入口
 
 - `/` — 首頁，說明觀看名片與製作名片兩種角色；製作從 `/studio.html` 進入
 - `/studio.html` — 製作端：上傳卡蓋圖案、編輯內容、編譯、存到雲端、發布並產生 QR
 - `/viewer.html?card=<8 碼代碼>` — 觀看端：先看名片資訊，再按「用 AR 看」掃卡面
 
-**Live Demo：** https://yukauchi0v0.github.io/ID-Card/
+**舊版網站（保留不動）：** https://yukauchi0v0.github.io/ID-Card/
 
 ## 技術
 
@@ -81,6 +104,14 @@ cards/<slug>/
 ## 專案結構
 
 ```text
+主網頁/                     形象首頁（仿製站）
+  index.html                主網頁首頁
+  case.html                 案例詳情頁（?slug=case-01…12）
+  styles.css                主網頁樣式
+  js/main.js                輪播、作品集、選單、區塊資料
+  js/mid.js                 Solutions／四個改變卡片／Numbers
+  js/lower.js               Partners／Blog／FAQ／CTA／Footer
+  images/placeholder.jpg    全站佔位照片
 index.html                  首頁
 studio.html                 製作端
 viewer.html                 觀看端
@@ -238,7 +269,8 @@ node --check js/ar/runtime.js
 
 此倉庫已開啟 GitHub Pages（`main` / root）：
 
-- https://yukauchi0v0.github.io/ID-Card/
+- 新版專題：https://yukauchi0v0.github.io/new-project-idcard/
+- 舊版（保留）：https://yukauchi0v0.github.io/ID-Card/
 
 每次 push 到 `main` 會自動重新部署。`index.html`、`studio.html`、`viewer.html`、`styles/`、`js/`、`vendor/` 與 `cards/` 會一起部署，沒有 build 產物。
 
@@ -270,3 +302,4 @@ node --check js/ar/runtime.js
 - 模組化重構：把單檔拆成 native ESM 模組與分層 CSS，行為不變
 - 三入口版本：`/` 首頁、`/studio.html` 製作端、`/viewer.html` 觀看端；名片資訊、靜態卡片包、QR 分享
 - 雲端存檔：email magic link 登入、Supabase 草稿、`?card=<8 碼代碼>` 短網址、改名不換網址、重新發布不動 QR
+- 新版專題：搬進新倉庫 `new-project-idcard`、新增流體 RWD 主網頁（`主網頁/`）、作品集案例頁、首頁大圖復原
