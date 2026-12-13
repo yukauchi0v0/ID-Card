@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IDCARD｜讓每一次觸碰</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></symbol>
+  <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M9.19 6.35c-2.04 2.29-3.44 5.58-3.57 5.89L2 10.69l4.05-4.05c.47-.47 1.15-.68 1.81-.55zM11.17 17s3.74-1.55 5.89-3.7c5.4-5.4 4.5-9.62 4.21-10.57-.95-.3-5.17-1.19-10.57 4.21C8.55 9.09 7 12.83 7 12.83zm6.48-2.19c-2.29 2.04-5.58 3.44-5.89 3.57L13.31 22l4.05-4.05c.47-.47.68-1.15.55-1.81zM9 18c0 .83-.34 1.58-.88 2.12C6.94 21.3 2 22 2 22s.7-4.94 1.88-6.12C4.42 15.34 5.17 15 6 15c1.66 0 3 1.34 3 3m4-9c0-1.1.9-2 2-2s2 .9 2 2-.9 2-2 2-2-.9-2-2"/></symbol>
+  <symbol id="i-instagram" viewBox="0 0 24 24"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16m0 5.68a4.16 4.16 0 1 0 0 8.32 4.16 4.16 0 0 0 0-8.32m5.34-.5a.97.97 0 1 0-1.94 0 .97.97 0 0 0 1.94 0"/></symbol>
+  <symbol id="i-youtube" viewBox="0 0 24 24"><path d="M21.58 7.19c-.23-.86-.91-1.54-1.77-1.77C18.25 5 12 5 12 5s-6.25 0-7.81.42c-.86.23-1.54.91-1.77 1.77C2 8.75 2 12 2 12s0 3.25.42 4.81c.23.86.91 1.54 1.77 1.77C5.75 19 12 19 12 19s6.25 0 7.81-.42c.86-.23 1.54-.91 1.77-1.77C22 15.25 22 12 22 12s0-3.25-.42-4.81M10 15V9l5.2 3z"/></symbol>
+  <symbol id="i-linkedin" viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.32 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93zM6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37z"/></symbol>
+</svg>
+
+<!-- ============ NAV ============ -->
+<nav>
+  <header class="nav" id="nav">
+    <div class="container container--xd nav__container">
+      <div class="toolbar">
+        <a href="#" class="logo" aria-label="IDCARD 首頁">
+          <span class="logo__mark">ID</span><span class="logo__txt">CARD</span>
+        </a>
+        <div class="toolbar__spacer"></div>
+        <div class="menu">
+          <div class="menu__wrap" data-dropdown>
+            <a href="#products" class="menu__item"><p>產品</p><span class="menu__chev"><svg class="icon icon--20"><use href="#i-arrow-down"/></svg></span></a>
+            <div class="menu__panel">
+              <a href="#products">客製化 NFC 商品</a>
+              <a href="#features">互動體驗設計</a>
+              <a href="#numbers">數據後台</a>
+            </div>
+          </div>
+          <div class="menu__wrap">
+            <a href="#solutions" class="menu__item"><p>活動方案</p></a>
+          </div>
+          <div class="menu__wrap" data-dropdown>
+            <a href="#portfolio" class="menu__item"><p>作品集</p><span class="menu__chev"><svg class="icon icon--20"><use href="#i-arrow-down"/></svg></span></a>
+            <div class="menu__panel">
+              <a href="#portfolio">品牌案例</a>
+              <a href="#blog">展場合作</a>
+            </div>
+          </div>
+          <div class="menu__wrap">
+            <a href="#blog" class="menu__item"><p>文章</p></a>
+          </div>
+          <div class="menu__wrap" data-dropdown>
+            <a href="#faq" class="menu__item"><p>支援</p><span class="menu__chev"><svg class="icon icon--20"><use href="#i-arrow-down"/></svg></span></a>
+            <div class="menu__panel">
+              <a href="#faq">常見問題</a>
+              <a href="#contact">聯絡我們</a>
+            </div>
+          </div>
+        </div>
+        <div class="nav__right">
+          <button class="lang" type="button" aria-label="切換語言">
+            <span class="lang__flag" aria-hidden="true"></span>
+            <svg class="icon icon--20 lang__chev"><use href="#i-arrow-down"/></svg>
+          </button>
+          <a href="#products" class="nav__products"><p>產品</p></a>
+          <a href="#contact" class="nav__contact"><p>Contact</p></a>
+        </div>
+      </div>
+    </div>
+  </header>
+</nav>
+
+<main>
+<!-- ============ HERO ============ -->
+  <section class="hero" id="hero">
+    <p class="label hero__label">前所未有的實體 × 數位 NFC 解決方案</p>
+    <h1 class="hero__title"><span>實體 × 數位 NFC 體驗</span><br><span>從 IDCARD 開始</span><br><span>現在就能做到</span></h1>
+    <div class="hero__actions">
+      <a href="#contact" class="btn btn--contained btn--lg">預約諮詢<svg class="icon icon--24"><use href="#i-arrow-right"/></svg></a>
+      <a href="#portfolio" class="btn btn--outlined btn--lg">看看作品集<svg class="icon icon--24"><use href="#i-arrow-right"/></svg></a>
+    </div>
+    <div class="hero__slider" id="heroSlider" aria-roledescription="carousel" aria-label="作品展示">
+            <div class="swiper-track hero__track">
+        <!-- JS 依 HERO_SLIDES 產生 -->
+      </div></div>
+  </section>
+
+  <!-- ============ SOLUTIONS / FEATURES / NUMBERS ============ -->
+  <section class="solutions-wrap" id="solutions">
+      <!-- solutions / features / numbers 由 js/main.js 產生 -->
+  </section>
+
+  <!-- ============ PORTFOLIO ============ -->
+  <section class="mv-wrap port-collapsed" id="portfolio">
+    <div class="portfolio">
+      <div class="pf-off"></div>
+      <div class="portfolio__head-wrap" data-reveal>
+        <div class="portfolio__head">
+          <p class="label">作品集</p>
+          <h2 class="pf__h2"><span>真實的品牌體驗</span><br><span>都是和 IDCARD 一起完成的</span></h2>
+        </div>
+      </div>
+      <div class="portfolio__grid" id="portfolioStrip">
+        <div class="pf-strip" id="portfolioGrid"></div>
+        <!-- JS 依 PORTFOLIO 資料產生磁磚 -->
+      </div>
+      <div class="portfolio__more">
+        <a href="#portfolio" class="btn--lg">View All Portfolios<svg class="icon icon--24"><use href="#i-arrow-right"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PARTNERS ============ -->
+  <div class="partners">
+    <div class="container container--md">
+      <div class="partners__head" data-reveal>
+        <p class="label">合作夥伴</p>
+        <h2 class="title title--center"><span>從大型企業到新創團隊，</span><span>都和 IDCARD 一起做出新的體驗</span></h2>
+      </div>
+    </div>
+    <div class="partner-reel" data-reveal>
+      <div class="marquee"><div class="marquee__track" data-marquee><!-- JS 產生 --></div></div>
+      <div class="marquee marquee--rev"><div class="marquee__track" data-marquee><!-- JS 產生（反向） --></div></div>
+    </div>
+    </div>
+  </div>
+
+  
+
+  
+  <!-- ============ BLOG ============ -->
+  <section class="mv-wrap" id="blog"></section>
+
+  <!-- ============ FAQ ============ -->
+  <section class="faq" id="faq"></section>
+
+  <!-- ============ CTA ============ -->
+  <section class="mv-wrap" id="contact"></section>
+
+  <!-- ============ FOOTER ============ -->
+<footer class="footer" data-nosnippet="true">
+  <div class="container container--xd footer__container">
+    <hr class="footer__rule">
+    <div class="footer__grid">
+      <div class="footer__col footer__col--brand">
+        <a href="#" class="footer__logo" aria-label="IDCARD 首頁">
+          <span class="logo__mark">ID</span><span class="logo__txt">CARD</span>
+        </a>
+        <div class="footer__company">
+          <p>Company: IDCARD Studio Inc. | CEO: 林柏宇</p>
+          <p>Address: 台北市中山區南京東路二段 123 號 5 樓</p>
+          <p>Business Registration No.: 000-00-00000</p>
+          <p>Email: hello@example.com</p>
+          <p>Privacy Officer: 林柏宇</p>
+          <p>Hosting: Vercel</p>
+          <hr class="footer__divider">
+          <p class="footer__legal"><a href="#">服務條款</a>|<a href="#">隱私政策</a></p>
+          <p class="footer__copy">© IDCARD ALL RIGHTS RESERVED.</p>
+        </div>
+        <div class="footer__sns">
+          <a href="#" class="icon-btn" aria-label="Instagram"><svg class="icon icon--24"><use href="#i-instagram"/></svg></a>
+          <a href="#" class="icon-btn" aria-label="YouTube"><svg class="icon icon--24"><use href="#i-youtube"/></svg></a>
+          <a href="#" class="icon-btn" aria-label="LinkedIn"><svg class="icon icon--24"><use href="#i-linkedin"/></svg></a>
+        </div>
+      </div>
+      <!-- 其餘 4 欄：sm2 窄欄 -->
+      <div class="footer__col">
+        <p class="footer__heading">這是連結標題</p>
+        <a href="#portfolio">作品集</a>
+        <a href="#blog">文章</a>
+      </div>
+      <div class="footer__col">
+        <p class="footer__heading">這是連結標題</p>
+        <a href="#products">產品</a>
+        <a href="#solutions">服務流程</a>
+        <a href="#solutions">活動方案</a>
+      </div>
+      <div class="footer__col">
+        <p class="footer__heading">這是連結標題</p>
+        <a href="#faq">NFC 指南</a>
+        <a href="#faq">常見問題</a>
+        <a href="#contact">聯絡我們</a>
+      </div>
+      <div class="footer__col footer__col--last">
+        <p class="footer__heading">這是連結標題</p>
+        <a href="#">IDCARD HUB</a>
+        <a href="#">NX STUDIO</a>
+      </div>
+    </div>
+  
+    </div>
+  </div>
+</footer>
+</main>
+
+<script src="js/mid.js"></script>
+<script src="js/lower.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>作品案例 | IDCARD</title>
+<style>
+  :root{--violet:#7448FF;--violet-soft:#9A6FFF;--ink:#2C2C2C;--muted:#6A6A82;--line:#E8E8F0;--bg:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .case-head{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.88);backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid var(--line)}
+  .case-head__in{max-width:1200px;margin:0 auto;padding:0 clamp(16px,2.5vw,24px);height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .case-logo{font-weight:800;font-size:18px;letter-spacing:.02em}
+  .case-logo b{color:var(--violet)}
+  .case-nav{display:flex;gap:clamp(12px,2vw,28px);font-size:15px;color:var(--muted)}
+  .case-nav a:hover{color:var(--violet)}
+  .case-back{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border-radius:20px;border:1.6px solid var(--violet);color:var(--violet);font-size:15px;font-weight:700;white-space:nowrap}
+  main{max-width:1200px;margin:0 auto;padding:clamp(32px,5vw,72px) clamp(16px,2.5vw,24px) clamp(56px,8vw,120px)}
+  .case-kicker{display:inline-block;font-size:14px;font-weight:700;color:var(--violet);background:#F1ECFF;border-radius:999px;padding:6px 14px;margin-bottom:18px}
+  h1{font-size:clamp(28px,3.4vw,48px);line-height:1.25;margin:0 0 16px;letter-spacing:-.01em}
+  .case-sub{font-size:clamp(16px,1.4vw,20px);line-height:1.7;color:var(--muted);margin:0 0 clamp(24px,4vw,40px);max-width:52em}
+  .case-hero{border-radius:24px;overflow:hidden;background:#F5F3FF;aspect-ratio:626/500;margin-bottom:clamp(24px,4vw,48px)}
+  .case-hero img{width:100%;height:100%;object-fit:cover;display:block}
+  .case-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0 0 clamp(32px,5vw,64px);padding:0;list-style:none}
+  .case-meta li{border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+  .case-meta span{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .case-meta strong{font-size:16px;font-weight:700}
+  .case-body{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:clamp(24px,4vw,56px);align-items:start}
+  .case-body h2{font-size:clamp(20px,2vw,28px);margin:0 0 14px}
+  .case-body p{font-size:16px;line-height:1.85;color:#3A3A48;margin:0 0 18px}
+  .case-aside{border:1px solid var(--line);border-radius:20px;padding:22px;position:sticky;top:96px}
+  .case-aside h3{font-size:16px;margin:0 0 12px}
+  .case-aside ul{margin:0 0 18px;padding-left:18px;color:var(--muted);line-height:1.8;font-size:15px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 24px;border-radius:24px;background:linear-gradient(135deg,var(--violet),var(--violet-soft));color:#fff;font-weight:700;font-size:16px;width:100%}
+  .case-next{display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:1px solid var(--line);margin-top:clamp(40px,6vw,80px);padding-top:28px;flex-wrap:wrap}
+  .case-next a{font-weight:700;color:var(--violet)}
+  @media (max-width:1023px){
+    .case-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .case-body{grid-template-columns:1fr}
+    .case-aside{position:static}
+  }
+  @media (max-width:767px){
+    .case-nav{display:none}
+    .case-head__in{height:64px}
+    .case-hero{aspect-ratio:4/3}
+    .case-meta{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<header class="case-head">
+  <div class="case-head__in">
+    <a class="case-logo" href="index.html">ID<b>CARD</b></a>
+    <nav class="case-nav" aria-label="主要導覽">
+      <a href="index.html#products">產品</a><a href="index.html#portfolio">作品集</a><a href="index.html#blog">文章</a><a href="index.html#faq">支援</a><a href="index.html#contact">聯絡我們</a>
+    </nav>
+    <a class="case-back" href="index.html#portfolio">← 回作品集</a>
+  </div>
+</header>
+
+<main id="caseRoot">
+  <span class="case-kicker">作品案例</span>
+  <h1 id="caseTitle">載入中…</h1>
+  <p class="case-sub" id="caseSub"></p>
+  <div class="case-hero"><img id="caseImg" alt=""></div>
+
+  <ul class="case-meta">
+    <li><span>類型</span><strong id="metaType">NFC 互動體驗</strong></li>
+    <li><span>合作項目</span><strong>設計 × 製作 × 內容串接</strong></li>
+    <li><span>導入方式</span><strong>一次感應，開啟品牌內容</strong></li>
+    <li><span>成果</span><strong>觸碰數持續累積中</strong></li>
+  </ul>
+
+  <div class="case-body">
+    <article>
+      <h2>專案背景</h2>
+      <p id="caseIntro"></p>
+      <h2>我們做了什麼</h2>
+      <p>從外觀設計、NFC 標籤寫入到後台內容管理，IDCARD 把實體物件與數位內容接成一條線。使用者只要把手機靠近卡片，就能開啟活動頁、品牌故事或會員入口，不用下載任何 App。</p>
+      <p>所有互動都會回傳到後台，品牌可以即時調整連結內容、追蹤觸碰次數，並依數據調整下一波的活動節奏。</p>
+      <h2>成果</h2>
+      <p>導入後，現場互動率與內容停留時間明顯提升，卡片本身也成為品牌的延伸物，被使用者保留、分享與再次使用。</p>
+    </article>
+    <aside class="case-aside">
+      <h3>也想做一個嗎？</h3>
+      <ul>
+        <li>客製外觀與包裝</li>
+        <li>NFC 標籤可重複改寫</li>
+        <li>後台即時調整連結</li>
+      </ul>
+      <a class="btn" href="index.html#contact">預約諮詢</a>
+    </aside>
+  </div>
+
+  <div class="case-next">
+    <a id="prevLink" href="#">← 上一個案例</a>
+    <a href="index.html#portfolio">看全部作品</a>
+    <a id="nextLink" href="#">下一個案例 →</a>
+  </div>
+</main>
+
+<script src="js/main.js"></script>
+<script>
+(function(){
+  const params = new URLSearchParams(location.search);
+  const slug = params.get('slug') || 'case-01';
+  const list = window.__PORTFOLIO__ || [];
+  const index = Math.max(0, list.findIndex((_, i) => 'case-' + String(i + 1).padStart(2, '0') === slug));
+  const item = list[index];
+  if(!item){
+    document.getElementById('caseTitle').textContent = '找不到這個案例';
+    return;
+  }
+  document.title = item.title + ' | IDCARD 作品案例';
+  document.getElementById('caseTitle').textContent = item.title;
+  document.getElementById('caseSub').textContent = item.sub;
+  const img = document.getElementById('caseImg');
+  img.src = item.img; img.alt = item.title;
+  document.getElementById('caseIntro').textContent = item.sub + ' 這個專案由 IDCARD 與品牌團隊共同規劃，從 NFC 卡片的外觀設計開始，一路做到內容頁與後台管理，讓每一次感應都能回到品牌自己的內容。';
+  const prev = (index - 1 + list.length) % list.length;
+  const next = (index + 1) % list.length;
+  const link = (n, el) => { el.href = 'case.html?slug=case-' + String(n + 1).padStart(2, '0'); };
+  link(prev, document.getElementById('prevLink'));
+  link(next, document.getElementById('nextLink'));
+  document.getElementById('prevLink').textContent = '← ' + list[prev].title;
+  document.getElementById('nextLink').textContent = list[next].title + ' →';
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+/**
+ * IDCARD 首頁互動
+ * 1. nav 捲動狀態  2. hero 無限輪播  3. 作品集磁磚  4. 合作夥伴跑馬燈
+ * 5. 進場動畫  6. 數字計數  7. FAQ 手風琴
+ */
+const HERO_IMGS = ['images/origin_71.webp','images/origin_13.png','images/origin_61.webp','images/origin_67.webp','images/origin_25.webp','images/origin_24.webp','images/origin_51.webp','images/origin_47.webp'];
+const HERO_FLOATS = ['images/origin_91.webp','images/origin_41.webp','images/origin_58.webp','images/origin_15.webp','images/origin_17.webp','images/origin_112.webp','images/origin_113.webp','images/origin_114.webp'];
+
+/* ---------------- 1. NAV ---------------- */
+function initNav(){
+  const nav = document.getElementById('nav');
+  if(!nav) return;
+  const onScroll = () => nav.classList.toggle('is-scrolled', window.scrollY > 10);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+}
+
+/* ---------------- 2. HERO 輪播 ---------------- */
+const HERO_SLIDES = [
+  { title: 'MUSINSA Store 門市簽到', sub: '實體門市 NFC 簽到', float: true, img: HERO_IMGS[0] },
+  { title: 'Snackie 校園數位學生證', sub: '校園會員 NFC 學生證', float: false, img: HERO_IMGS[1] },
+  { title: 'Save the Children 紅鈴吊飾', sub: '公益活動 NFC 壓克力吊飾', float: true, img: HERO_IMGS[2] },
+  { title: 'YEBISU 啤酒 NFC 鑰匙圈', sub: '通路集點 NFC 鑰匙圈', float: false, img: HERO_IMGS[3] },
+  { title: 'Yuanta Friends 玩偶吊飾', sub: '聯名 IP NFC 絨毛吊飾', float: true, img: HERO_IMGS[4] },
+  { title: 'CHZZK LCK 奪冠紀念吊飾', sub: '電競活動 NFC 壓克力吊飾', float: false, img: HERO_IMGS[5] },
+  { title: 'MUSINSA Beauty Festa', sub: '美妝快閃 NFC 互動角色', float: true, img: HERO_IMGS[6] },
+  { title: 'COEX 40 週年壓克力吊飾', sub: '展場紀念 NFC 壓克力吊飾', float: false, img: HERO_IMGS[7] },
+];
+
+function slideMarkup(item){
+  return `
+    <div class="slide">
+      <div class="slide__card">
+        <img class="slide__img slide__img--base" src="${item.img}" alt="${item.title}" loading="lazy">
+        <img class="slide__img slide__img--hover" src="${item.img}" alt="" aria-hidden="true" loading="lazy">
+        ${item.float ? `<div class="slide__float"><img src="${item.img}" alt="" aria-hidden="true"></div>` : ''}
+        <div class="slide__overlay">
+          <h6 class="slide__title">${item.title}</h6>
+          <p class="slide__sub">${item.sub}</p>
+        </div>
+      </div>
+    </div>`;
+}
+
+function initHero(){
+  const track = document.querySelector('.hero__track');
+  if(!track) return;
+  // 第一段已由 HTML 輸出（首屏不需等 JS），這裡再補兩段做成無縫循環
+  const first = track.innerHTML;
+  track.innerHTML = first + first + first;
+
+  const mobile = () => window.matchMedia('(max-width:1023px)').matches;
+  const slideW = () => track.firstElementChild ? track.firstElementChild.getBoundingClientRect().width : 380;
+  const STEP = () => mobile() ? (280 + 16) : (slideW() + 16);   // 手機固定 280+16
+  const COUNT = HERO_SLIDES.length;
+  const SPEED = 2000;          // 與原站 transition-duration 一致
+  let index = 1;               // 與原站一致：首屏在輪播中段（左側露出前一張的尾端）
+  let timer = null;
+  let animating = false;
+
+  const apply = (instant) => {
+    if(instant){
+      track.style.transition = 'none';
+      track.style.transform = `translate3d(${-index * STEP()}px,0,0)`;
+      void track.offsetWidth;
+      track.style.transition = '';
+      return;
+    }
+    track.style.transition = `transform ${SPEED}ms cubic-bezier(.25,.1,.25,1)`;
+    track.style.transform = `translate3d(${-index * STEP()}px,0,0)`;
+  };
+
+  const next = () => {
+    index += 1;
+    apply(false);
+  };
+
+  track.addEventListener('transitionend', () => {
+    if(index >= COUNT * 2){ index -= COUNT; apply(true); }
+    if(index < COUNT){ index += COUNT; apply(true); }
+  });
+
+  const start = () => {
+    stop();
+    timer = setInterval(next, SPEED + 3000);
+  };
+  const stop = () => { if(timer){ clearInterval(timer); timer = null; } };
+
+  apply(true);
+  start();
+  const slider = document.getElementById('heroSlider') || track.parentElement;
+  if(slider){ slider.addEventListener('mouseenter', stop); slider.addEventListener('mouseleave', start); }
+  window.addEventListener('resize', () => apply(true));
+}
+

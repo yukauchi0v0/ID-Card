@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IDCARD｜讓每一次觸碰</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></symbol>
+  <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M9.19 6.35c-2.04 2.29-3.44 5.58-3.57 5.89L2 10.69l4.05-4.05c.47-.47 1.15-.68 1.81-.55zM11.17 17s3.74-1.55 5.89-3.7c5.4-5.4 4.5-9.62 4.21-10.57-.95-.3-5.17-1.19-10.57 4.21C8.55 9.09 7 12.83 7 12.83zm6.48-2.19c-2.29 2.04-5.58 3.44-5.89 3.57L13.31 22l4.05-4.05c.47-.47.68-1.15.55-1.81zM9 18c0 .83-.34 1.58-.88 2.12C6.94 21.3 2 22 2 22s.7-4.94 1.88-6.12C4.42 15.34 5.17 15 6 15c1.66 0 3 1.34 3 3m4-9c0-1.1.9-2 2-2s2 .9 2 2-.9 2-2 2-2-.9-2-2"/></symbol>
+  <symbol id="i-instagram" viewBox="0 0 24 24"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16m0 5.68a4.16 4.16 0 1 0 0 8.32 4.16 4.16 0 0 0 0-8.32m5.34-.5a.97.97 0 1 0-1.94 0 .97.97 0 0 0 1.94 0"/></symbol>
+  <symbol id="i-youtube" viewBox="0 0 24 24"><path d="M21.58 7.19c-.23-.86-.91-1.54-1.77-1.77C18.25 5 12 5 12 5s-6.25 0-7.81.42c-.86.23-1.54.91-1.77 1.77C2 8.75 2 12 2 12s0 3.25.42 4.81c.23.86.91 1.54 1.77 1.77C5.75 19 12 19 12 19s6.25 0 7.81-.42c.86-.23 1.54-.91 1.77-1.77C22 15.25 22 12 22 12s0-3.25-.42-4.81M10 15V9l5.2 3z"/></symbol>
+  <symbol id="i-linkedin" viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.32 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93zM6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37z"/></symbol>
+</svg>
+
+<!-- ============ NAV ============ -->
+<nav>
+  <header class="nav" id="nav">
+    <div class="container nav__container">
+      <div class="toolbar">
+        <a href="#" class="logo" aria-label="IDCARD 首頁">
+          <span class="logo__mark">ID</span><span class="logo__txt">CARD</span>
+        </a>
+        <div class="toolbar__spacer"></div>
+        <div class="menu">
+          <div class="menu__wrap" data-dropdown>
+            <a href="#products" class="menu__item"><p>產品</p><span class="menu__chev"><svg class="icon icon--20"><use href="#i-arrow-down"/></svg></span></a>
+            <div class="menu__panel">
+              <a href="#products">客製化 NFC 商品</a>
+              <a href="#features">互動體驗設計</a>
+              <a href="#numbers">數據後台</a>
+            </div>
+          </div>
+          <div class="menu__wrap">
+            <a href="#solutions" class="menu__item"><p>活動方案</p></a>
+          </div>
+          <div class="menu__wrap" data-dropdown>
+            <a href="#portfolio" class="menu__item"><p>作品集</p><span class="menu__chev"><svg class="icon icon--20"><use href="#i-arrow-down"/></svg></span></a>
+            <div class="menu__panel">
+              <a href="#portfolio">品牌案例</a>
+              <a href="#blog">展場合作</a>
+            </div>
+          </div>
+          <div class="menu__wrap">
+            <a href="#blog" class="menu__item"><p>文章</p></a>
+          </div>
+          <div class="menu__wrap" data-dropdown>
+            <a href="#faq" class="menu__item"><p>支援</p><span class="menu__chev"><svg class="icon icon--20"><use href="#i-arrow-down"/></svg></span></a>
+            <div class="menu__panel">
+              <a href="#faq">常見問題</a>
+              <a href="#contact">聯絡我們</a>
+            </div>
+          </div>
+        </div>
+        <div class="nav__right">
+          <button class="lang" type="button" aria-label="切換語言">
+            <span class="lang__flag" aria-hidden="true"></span>
+            <svg class="icon icon--20 lang__chev"><use href="#i-arrow-down"/></svg>
+          </button>
+          <a href="#products" class="nav__products"><p>產品</p></a>
+          <a href="#contact" class="nav__contact"><p>Contact</p></a>
+        </div>
+      </div>
+    </div>
+  </header>
+</nav>
+
+<main>
+  <!-- ============ HERO ============ -->
+  <div class="hero">
+    <p class="hero__eyebrow">Phygital NFC · 實體與數位的相遇</p>
+    <h1 class="hero__title"><span>讓每一次觸碰</span><span>都成為品牌的記憶</span><span>從一張 IDCARD 開始</span></h1>
+    <div class="hero__actions">
+      <a href="#contact" class="btn btn--contained btn--lg">預約諮詢<svg class="icon icon--24"><use href="#i-arrow-right"/></svg></a>
+      <a href="#portfolio" class="btn btn--outlined btn--lg">看看作品集<svg class="icon icon--24"><use href="#i-arrow-right"/></svg></a>
+      <a href="#solutions" class="hero__scroll" aria-label="向下捲動"><svg class="icon icon--24"><use href="#i-arrow-down"/></svg></a>
+    </div>
+    <div class="hero__slider" id="heroSlider">
+            <div class="swiper-track hero__track">
+        <!-- JS 依 HERO_SLIDES 產生 -->
+      </div></div>
+  </div>
+
+  <!-- ============ SOLUTIONS ============ -->
+  <div id="solutions">
+    <div class="solutions">
+      <div class="container">
+        <div class="section-head">
+          <div class="head-push"></div>
+          <p class="label">認識 IDCARD</p>
+          <h2 class="title">
+            <span class="title__purple">一張卡片，就能開啟</span><span>完整的品牌體驗流程，</span><span class="title__accent">讓互動被記住</span>
+          </h2>
+        </div>
+        <div class="solutions__box">
+          <div class="solutions__grid">
+            <div class="solutions__col">
+              <p class="num">01</p>
+              <h3>為品牌設計互動入口</h3>
+              <div class="rule"></div>
+              <p class="body">從一張輕薄的 NFC 卡片開始，不必下載 App、不用掃 QR Code，靠近就能開啟專屬頁面，把品牌故事、會員資訊與活動內容收進一個輕巧的入口，任何人都能在一秒內上手。</p>
+            </div>
+            <div class="solutions__col">
+              <p class="num">02</p>
+              <h3>為活動打造專屬體驗</h3>
+              <div class="rule"></div>
+              <p class="body">依照快閃店、展覽與新品發表的節奏，設計簽到、集章到兌換的完整動線，讓現場每一個環節都能被追蹤，活動結束後還能延續互動，把參與者變成真正的熟客。</p>
+            </div>
+            <div class="solutions__col">
+              <p class="num">03</p>
+              <h3>讓數據持續說故事</h3>
+              <div class="rule"></div>
+              <p class="body">每次觸碰都會留下顏色、時間與地點，後台即時呈現流量與轉換，讓你知道哪些內容被反覆翻閱，哪些設計值得再優化，下一步該怎麼做，讓數字告訴你答案。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Four changes -->
+    <div class="features">
+      <div class="features__inner">
+        <div class="features__head" data-reveal>
+          <h2 class="title title--center">
+            <span class="head-l1">選擇 IDCARD，你會得到</span><span class="title__purple">更靠近使用者的品牌體驗</span><span class="title__purple">與更清楚的成長方向</span>
+          </h2>
+        </div>
+        <p class="subtitle features__sub">從實體商品到數位內容，四個改變讓你的品牌被看見、被記得，也更容易被分享出去。</p>
+        <div class="cards">
+          <div class="card card--phone">
+            <div class="card__title">
+              <h4 class="card__h4">入門門檻低，互動率卻很高</h4>
+              <div>
+                <p class="card__hover-title">不用下載 App，靠近就能開啟</p>
+                <p class="card__hover-text">把卡片放在手上，頁面一秒展開，第一次接觸的人也能順暢完成互動，讓每一份物料都變成會說話的入口。</p>
+              </div>
+            </div>
+            <div class="card__media">
+              <div class="card__img card__img--base"></div>
+              <div class="card__img card__img--hover"></div>
+            </div>
+            <div class="card__overlay"></div>
+          </div>
+          <div class="card card--photo">
+            <div class="card__title">
+              <h4 class="card__h4">快閃、發表與展覽的最佳拍檔</h4>
+              <div>
+                <p class="card__hover-title">活動現場的每一步都被記錄</p>
+                <p class="card__hover-text">從簽到、集章到兌換，動線在活動開始前就設計好，結束後還能延伸到線上，讓熱度停在最高點。</p>
+              </div>
+            </div>
+            <div class="card__media">
+              <div class="card__img card__img--cover"></div>
+              <div class="card__img card__img--cover-hover"></div>
+            </div>
+            <div class="card__overlay"></div>
+          </div>
+          <div class="card card--photo">
+            <div class="card__title">
+              <h4 class="card__h4">一人一碼，專屬的安全體驗</h4>
+              <div>
+                <p class="card__hover-title">只有擁有者能開啟的內容</p>
+                <p class="card__hover-text">每張卡片綁定獨立識別碼，重要資訊只給對的人看，讓限定體驗真正限定，也讓品牌更值得信任。</p>
+              </div>
+            </div>
+            <div class="card__media">
+              <div class="card__img card__img--cover3"></div>
+              <div class="card__img card__img--cover3-hover"></div>
+            </div>
+            <div class="card__overlay"></div>
+          </div>
+          <div class="card card--mac">
+            <div class="card__title">
+              <h4 class="card__h4">會員經營、行銷自動化與洞察</h4>
+              <div>
+                <p class="card__hover-title">把每一次觸碰變成可用的數據</p>
+                <p class="card__hover-text">觸碰次數、時段與地點自動回傳後台，搭配會員標籤與自動化腳本，讓下一次溝通更精準、更貼近人心。</p>
+              </div>
+            </div>
+            <div class="card__media">
+              <div class="card__img card__img--mac"></div>
+              <div class="card__img card__img--mac-hover"></div>
+            </div>
+            <div class="card__overlay"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Numbers -->
+    <div class="numbers" id="numbers">
+      <div class="numbers__bg"></div>
+      <div class="numbers__shade"></div>
+      <div class="numbers__inner">
+        <div class="numbers__head" data-reveal>
+          <p class="numbers__eyebrow">IDCARD 的數字</p>
+          <p class="numbers__title"><span>每一個數字背後</span><span>都是一次真實的觸碰</span></p>
+        </div>
+        <div class="numbers__stats" data-reveal>
+          <div class="stat">
+            <div class="stat__head"><span class="stat__dot"></span><p>累計觸碰次數</p></div>
+            <div class="stat__row">
+              <p class="stat__num" data-count="1220811">0</p>
+              <p class="stat__unit"></p>
+            </div>
+            <p class="stat__desc">使用者透過 IDCARD 完成的觸碰次數</p>
+          </div>
+          <div class="stat">
+            <div class="stat__head"><span class="stat__dot"></span><p>累計商品數量</p></div>
+            <div class="stat__row">
+              <p class="stat__num" data-count="144423">0</p>
+              <p class="stat__unit"></p>
+            </div>
+            <p class="stat__desc">IDCARD 已交付到品牌的商品</p>
+          </div>
+          <div class="stat">
+            <div class="stat__head"><span class="stat__dot"></span><p>累計內容瀏覽時數</p></div>
+            <div class="stat__row">
+              <p class="stat__num" data-count="16277">0</p>
+              <p class="stat__unit"></p>
+            </div>
+            <p class="stat__desc">使用者在內容頁停留的總時間</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PORTFOLIO ============ -->
+  <div id="portfolio">
+    <div class="portfolio">
+      <div class="pf-skel" aria-hidden="true"></div>
+      <div class="portfolio__head-wrap" data-reveal>
+        <div class="portfolio__head">
+          <p class="label">作品集</p>
+          <h2 class="title title--center"><span>和 IDCARD 一起完成的</span><span>真實品牌體驗</span></h2>
+        </div>
+      </div>
+      <div class="portfolio__grid" id="portfolioGrid">
+        <!-- JS 依 PORTFOLIO 資料產生磁磚 -->
+      </div>
+      <div class="portfolio__more">
+        <a href="#portfolio" class="btn--lg">查看全部作品<svg class="icon icon--24"><use href="#i-arrow-right"/></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PARTNERS ============ -->
+  <div class="mv-wrap">
+  <div class="partners">
+    <div class="container container--lg">
+      <div class="partners__head" data-reveal>
+        <p class="label">合作夥伴</p>
+        <h2 class="title title--center"><span>這些品牌，</span><span>都和 IDCARD 一起做過體驗</span></h2>
+      </div>
+    </div>
+    <div class="marquee" data-reveal>
+      <div class="marquee__track" data-marquee>
+        <!-- JS 產生 -->
+      </div>
+    </div>
+    <div class="marquee marquee--rev" data-reveal>
+      <div class="marquee__track" data-marquee>
+        <!-- JS 產生（反向） -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ BLOG ============ -->
+  <div class="mv-wrap">
+  <div id="blog">
+    <div class="blog">
+      <div class="container container--xl">
+        <div class="blog__wrap">
+        <div class="blog__head" data-reveal>
+          <p class="label blog-l1">文章</p>
+          <h2 class="title">NFC 商品與品牌體驗的觀察</h2>
+          <p class="subtitle subtitle--left blog__sub">從活動現場到後台數據，我們把每次合作的經驗整理成可以帶走的做法。</p>
+        </div>
+        <div class="blog__grid">
+          <article class="post" data-reveal>
+              <a href="#blog" class="post__link">
+                <div class="post__media"><img src="images/placeholder.jpg" alt="從 45 個品牌攤位到個人的美妝探索：MUSINSA Beauty Festa"></div>
+                <div class="post__content">
+                  <div class="chip">活動行銷</div>
+                  <h3 class="post__title">從 45 個品牌攤位到個人的美妝探索：MUSINSA Beauty Festa</h3>
+                  <p class="post__desc">走進 MUSINSA Beauty Festa：45 個品牌攤位與五本造型書以 NFC 與 QR 串連，從風格選擇到名單收集，一次完成。</p>
+                  <div class="post__meta"><time>2026/10/01 · 5 分鐘閱讀</time></div>
+                </div>
+              </a>
+            </article>
+          <article class="post" data-reveal>
+              <a href="#blog" class="post__link">
+                <div class="post__media"><img src="images/placeholder.jpg" alt="用 NFC 簽到串連新開幕與周邊門市：Olive Young 的簽到集章活動"></div>
+                <div class="post__content">
+                  <div class="chip">活動行銷</div>
+                  <h3 class="post__title">用 NFC 簽到串連新開幕與周邊門市：Olive Young 的簽到集章活動</h3>
+                  <p class="post__desc">Olive Young 以 NFC 簽到串連 Beanty Mansion 開幕周邊的五間聖水門市，讓單店的人流變成整條街的動線。</p>
+                  <div class="post__meta"><time>2026/9/18 · 5 分鐘閱讀</time></div>
+                </div>
+              </a>
+            </article>
+          <article class="post" data-reveal>
+              <a href="#blog" class="post__link">
+                <div class="post__media"><img src="images/placeholder.jpg" alt="從 NFC 連結修改到成效分析：用 IDCARD HUB 維運實體商品"></div>
+                <div class="post__content">
+                  <div class="chip">NFC 營運</div>
+                  <h3 class="post__title">從 NFC 連結修改到成效分析：用 IDCARD HUB 維運實體商品</h3>
+                  <p class="post__desc">實際操作 IDCARD HUB 介面：商品網址設定、日期與商品篩選、裝置與瀏覽器分析，一次看懂每個商品的成效。</p>
+                  <div class="post__meta"><time>2026/9/3 · 6 分鐘閱讀</time></div>
+                </div>
+              </a>
+            </article>
+        </div>
+        <div class="blog__more">
+          <a href="#blog" class="btn btn--outlined">查看更多文章<svg class="icon icon--24"><use href="#i-arrow-right"/></svg></a>
+        </div>
+        </div><!-- /blog__wrap -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FAQ ============ -->
+  <div class="mv-wrap">
+  <div class="faq" id="faq">
+    <div class="container container--lg faq__container">
+      <h2 class="title title--center faq__title">常見問題</h2>
+      <div class="faq__list">
+        <div class="accordion">
+          <button class="accordion__summary" type="button" aria-expanded="false">
+            <p>什麼是 NFC 商品？</p>
+            <span class="accordion__icon"><svg class="icon icon--24"><use href="#i-expand"/></svg></span>
+          </button>
+          <div class="accordion__detail accordion__hidden"><p class="accordion__body">NFC 商品是在實體物件裡放入 NFC 晶片，例如鑰匙圈、吊飾、卡片或貼紙。使用者只要用支援 NFC 的手機靠近，就能開啟品牌準備好的網頁，不必下載 App，也不用掃 QR Code。</p></div>
+        </div>
+        <div class="accordion">
+          <button class="accordion__summary" type="button" aria-expanded="false">
+            <p>IDCARD 的 NFC 商品有什麼不同？</p>
+            <span class="accordion__icon"><svg class="icon icon--24"><use href="#i-expand"/></svg></span>
+          </button>
+          <div class="accordion__detail accordion__hidden"><p class="accordion__body">我們從互動設計、內容製作到後台數據都自己做，卡片外觀可依品牌識別客製，內容也能隨時更新，並提供觸碰次數與裝置分析，讓商品從交付第一天就能被追蹤。</p></div>
+        </div>
+        <div class="accordion">
+          <button class="accordion__summary" type="button" aria-expanded="false">
+            <p>專案的流程大概是怎麼進行？</p>
+            <span class="accordion__icon"><svg class="icon icon--24"><use href="#i-expand"/></svg></span>
+          </button>
+          <div class="accordion__detail accordion__hidden"><p class="accordion__body">依序是需求訪談、提案與報價、外觀與內容設計、打樣確認、量產與寫入，最後是上線後的數據追蹤。一般專案約四到六週，若時間較趕也可討論加速方案。</p></div>
+        </div>
+        <div class="accordion">
+          <button class="accordion__summary" type="button" aria-expanded="false">
+            <p>諮詢 NFC 商品前需要準備什麼？</p>
+            <span class="accordion__icon"><svg class="icon icon--24"><use href="#i-expand"/></svg></span>
+          </button>
+          <div class="accordion__detail accordion__hidden"><p class="accordion__body">建議先準備品牌識別素材、預計使用的情境（門市、活動或會員）、預估數量與希望上線的時間。若已有官網或會員系統，也請一併告知，方便評估串接方式。</p></div>
+        </div>
+        <div class="accordion">
+          <button class="accordion__summary" type="button" aria-expanded="false">
+            <p>諮詢的流程是怎麼進行的？</p>
+            <span class="accordion__icon"><svg class="icon icon--24"><use href="#i-expand"/></svg></span>
+          </button>
+          <div class="accordion__detail accordion__hidden"><p class="accordion__body">填寫諮詢表單或直接來信後，我們會在一個工作天內回覆，安排 30 分鐘的線上會議了解需求，並在三個工作天內提供初步規劃與報價，確認後才進入設計階段。</p></div>
+        </div>
+        <div class="accordion">
+          <button class="accordion__summary" type="button" aria-expanded="false">
+            <p>最低訂購量是多少？</p>
+            <span class="accordion__icon"><svg class="icon icon--24"><use href="#i-expand"/></svg></span>
+          </button>
+          <div class="accordion__detail accordion__hidden"><p class="accordion__body">一般商品的最低訂購量為 100 件，若是需要開模或特殊材質的款式，會依製程另外評估。小批量試作也可以討論，適合先用一個活動驗證效果。</p></div>
+        </div>
+        <div class="accordion">
+          <button class="accordion__summary" type="button" aria-expanded="false">
+            <p>可以只做數位內容開發嗎？</p>
+            <span class="accordion__icon"><svg class="icon icon--24"><use href="#i-expand"/></svg></span>
+          </button>
+          <div class="accordion__detail accordion__hidden"><p class="accordion__body">可以。若你已有 NFC 商品或晶片，我們也能單獨承接互動頁面、會員流程與後台數據的開發，並協助把現有商品接上 IDCARD HUB。</p></div>
+        </div>
+      </div>
+      <div class="faq__more">
+        <button type="button" class="btn btn--outlined btn--faq">查看更多問題</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CTA ============ -->
+  <div class="mv-wrap">
+  <div class="cta" id="contact">
+    <div class="cta__deco cta__deco--1"></div>
+    <div class="cta__deco cta__deco--2"></div>
+    <div class="cta__deco cta__deco--3"></div>
+    <div class="cta__deco cta__deco--4"></div>
+    <div class="container container--lg cta__container">
+      <div class="cta__icon-wrap" data-reveal>
+        <div class="cta__icon"><svg class="icon icon--55"><use href="#i-rocket"/></svg></div>
+      </div>
+      <div data-reveal>
+        <h3 class="cta__title">現在就讓品牌被觸碰</h3>
+        <p class="cta__desc">告訴我們你的活動與預算，一個工作天內就會收到專屬的 NFC 體驗規劃。</p>
+      </div>
+      <div data-reveal>
+        <a href="#contact" class="btn btn--light">立即聯絡我們</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="footer" data-nosnippet="true">
+  <div class="container container--xl footer__container">
+    <hr class="footer__rule">
+    <div class="footer__grid">
+      <div class="footer__col footer__col--brand">
+        <a href="#" class="logo logo--footer" aria-label="IDCARD 首頁">
+          <span class="logo__mark">ID</span><span class="logo__txt">CARD</span>
+        </a>
+        <p class="footer__company">
+          Company: IDCARD Studio Inc.<br>
+          CEO: 林柏宇<br>
+          Address: 台北市中山區南京東路二段 123 號 5 樓<br>
+          Business Registration No.: 000-00-00000<br>
+          Email: hello@example.com<br>
+          Privacy Officer: 林柏宇<br>
+          Hosting: Vercel
+        </p>
+        <div class="footer__icons">
+          <a href="#" class="icon-btn" aria-label="Instagram"><svg class="icon icon--24"><use href="#i-instagram"/></svg></a>
+          <a href="#" class="icon-btn" aria-label="YouTube"><svg class="icon icon--24"><use href="#i-youtube"/></svg></a>
+          <a href="#" class="icon-btn" aria-label="LinkedIn"><svg class="icon icon--24"><use href="#i-linkedin"/></svg></a>
+        </div>
+        <div class="footer__legal">
+          <a href="#">服務條款</a><span>|</span><a href="#">隱私政策</a>
+        </div>
+        <p class="footer__copy">© IDCARD ALL RIGHTS RESERVED.</p>
+      </div>
+      <div class="footer__col">
+        <p class="footer__heading">作品</p>
+        <a href="#portfolio">作品集</a>
+        <a href="#blog">文章</a>
+      </div>
+      <div class="footer__col">
+        <p class="footer__heading">公司</p>
+        <a href="#products">產品</a>
+        <a href="#solutions">服務流程</a>
+        <a href="#solutions">活動方案</a>
+      </div>
+      <div class="footer__col">
+        <p class="footer__heading">支援</p>
+        <a href="#faq">NFC 指南</a>
+        <a href="#faq">常見問題</a>
+        <a href="#contact">聯絡我們</a>
+      </div>
+      <div class="footer__col">
+        <p class="footer__heading">合作網站</p>
+        <a href="#">IDCARD HUB</a>
+        <a href="#">NX STUDIO</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

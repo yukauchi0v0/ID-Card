@@ -6,6 +6,16 @@ node_modules/
 *.log
 .netlify/
 
-# ¥»¾÷´ú¸Õ¥Îªº°²¥d¤ù¥]¡]¤£¬O¥¿¦¡¤º®e¡^
+# Test card bundle (not real content)
 /cards/test-card/
 tools/move-session.mjs
+
+# Local measurement artifacts (not versioned)
+ä¸»ç¶²é /_shots/
+--out/
+ä¸»ç¶²é /index.html.bak_*
+ä¸»ç¶²é /*.bak.css
+ä¸»ç¶²é /served.css
+docs/_*.txt
+docs/_*.xlsx
+docs/_*.py
