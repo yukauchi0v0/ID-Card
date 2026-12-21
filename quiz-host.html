@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#101418" />
+  <link rel="icon" href="data:," />
+  <title>即時問答 · 大螢幕</title>
+  <link rel="stylesheet" href="styles/quiz.css" />
+</head>
+<body class="quiz quiz--host">
+  <main id="hostApp" class="quiz-shell">
+    <header class="quiz-top">
+      <p class="quiz-eyebrow">ID CARD · LIVE QUIZ</p>
+      <h1 id="hostTitle" class="quiz-title">即時問答</h1>
+      <p id="hostSession" class="quiz-code" hidden></p>
+    </header>
+
+    <!-- 開場：建立活動、顯示 QR 與加入人數 -->
+    <section id="hostLobby" class="quiz-panel" aria-labelledby="lobbyHeading">
+      <h2 id="lobbyHeading" class="quiz-panel__heading">先建立一場活動</h2>
+      <p id="hostHint" class="quiz-hint">按「開始活動」後，把畫面投影出來，讓大家用手機掃 QR code 加入。</p>
+      <div class="quiz-actions">
+        <button id="hostCreateBtn" class="quiz-btn quiz-btn--primary" type="button">開始活動</button>
+        <button id="hostReuseBtn" class="quiz-btn" type="button">沿用上一場</button>
+      </div>
+      <div class="quiz-join">
+        <div id="hostQr" class="quiz-qr" aria-label="加入活動的 QR code"></div>
+        <div class="quiz-join__info">
+          <p class="quiz-label">活動代碼</p>
+          <p id="hostCode" class="quiz-code quiz-code--big">—</p>
+          <p class="quiz-label">加入頁網址</p>
+          <p id="hostJoinUrl" class="quiz-url">—</p>
+          <p class="quiz-count">已加入：<strong id="hostPlayerCount">0</strong> 人</p>
+        </div>
+      </div>
+      <div id="hostSessionList" class="quiz-sessions"></div>
+    </section>
+
+    <!-- 進行中：題目、讀條、選項與票數 -->
+    <section id="hostStage" class="quiz-panel" hidden aria-labelledby="stageHeading">
+      <p id="hostQuestionMeta" class="quiz-meta">第 1 / 5 題</p>
+      <h2 id="stageHeading" class="quiz-question">準備開始</h2>
+      <div class="quiz-timer" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="hostTimerBar" class="quiz-timer__fill"></div>
+      </div>
+      <p id="hostTimerText" class="quiz-timer__text">—</p>
+      <ol id="hostOptions" class="quiz-options" aria-label="選項">
+        <li id="hostOption0" class="quiz-option"><span class="quiz-option__letter">A</span><span class="quiz-option__label"></span><span class="quiz-option__votes">0</span></li>
+        <li id="hostOption1" class="quiz-option"><span class="quiz-option__letter">B</span><span class="quiz-option__label"></span><span class="quiz-option__votes">0</span></li>
+        <li id="hostOption2" class="quiz-option"><span class="quiz-option__letter">C</span><span class="quiz-option__label"></span><span class="quiz-option__votes">0</span></li>
+        <li id="hostOption3" class="quiz-option"><span class="quiz-option__letter">D</span><span class="quiz-option__label"></span><span class="quiz-option__votes">0</span></li>
+      </ol>
+      <p id="hostAnswered" class="quiz-count">已作答：<strong id="hostAnsweredCount">0</strong> / <span id="hostJoinedCount">0</span></p>
+      <div class="quiz-actions">
+        <button id="hostNextBtn" class="quiz-btn quiz-btn--primary" type="button">下一題</button>
+        <button id="hostRevealBtn" class="quiz-btn" type="button" hidden>公布答案</button>
+        <button id="hostEndBtn" class="quiz-btn quiz-btn--danger" type="button">結束活動</button>
+      </div>
+    </section>
+
+    <!-- 排行榜 -->
+    <section id="hostBoard" class="quiz-panel" hidden aria-labelledby="boardHeading">
+      <h2 id="boardHeading" class="quiz-panel__heading">排行榜</h2>
+      <ol id="hostLeaderboard" class="quiz-leaderboard"></ol>
+    </section>
+
+    <!-- 結束 -->
+    <section id="hostEnd" class="quiz-panel" hidden aria-labelledby="endHeading">
+      <h2 id="endHeading" class="quiz-panel__heading">這一場結束了</h2>
+      <p id="hostEndSummary" class="quiz-hint"></p>
+      <ol id="hostEndBoard" class="quiz-leaderboard"></ol>
+      <div class="quiz-actions">
+        <button id="hostAgainBtn" class="quiz-btn quiz-btn--primary" type="button">再開一場</button>
+      </div>
+    </section>
+
+    <p id="hostError" class="quiz-error" role="alert" hidden></p>
+  </main>
+
+  <script src="vendor/supabase.js"></script>
+  <script src="vendor/qrcode.min.js"></script>
+  <script type="module" src="js/quiz/host.js"></script>
+</body>
+</html>
