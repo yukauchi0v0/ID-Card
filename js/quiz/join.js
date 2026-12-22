@@ -39,7 +39,6 @@ const els = {
   waitScore: $("joinScore"),
   question: $("joinQuestion"),
   meta: $("joinQuestionMeta"),
-  text: $("joinQuestionText"),
   timerBar: $("joinTimerBar"),
   timerText: $("joinTimerText"),
   feedback: $("joinFeedback"),
@@ -122,7 +121,6 @@ function renderQuestion() {
   const question = currentQuestion();
   if (!question) return;
   els.meta.textContent = `第 ${state.qIndex + 1} / ${QUESTIONS.length} 題`;
-  els.text.textContent = question.text;
   const mine = state.answers.find((row) => row.q_index === state.qIndex);
   state.answered = Boolean(mine);
   els.options.forEach((button, i) => {
