@@ -124,7 +124,7 @@ function renderQuestion() {
   els.meta.textContent = `第 ${state.qIndex + 1} / ${QUESTIONS.length} 題`;
   els.text.textContent = question.text;
   const mine = state.answers.find((row) => row.q_index === state.qIndex);
-  els.answered = Boolean(mine);
+  state.answered = Boolean(mine);
   els.options.forEach((button, i) => {
     button.querySelector(".quiz-option__label").textContent = question.options[i] || "";
     button.disabled = state.answered || state.status !== "question";
