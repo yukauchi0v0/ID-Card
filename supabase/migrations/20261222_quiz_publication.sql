@@ -1,10 +1,35 @@
 -- ---------------------------------------------------------------------------
 -- 即時問答：把表加進即時推送（supabase_realtime publication）
 --
--- 放在單獨一份，因為「already member」會讓整個 SQL 檔中斷，
--- 請在 SQL Editor 整份執行；若第一行是已加入，略過即可。
+-- 每張表用 DO 區塊包起來，已經在 publication 裡就略過，
+-- 重複執行不會冒出「already member」而中斷。整份貼到 SQL Editor 執行。
 -- ---------------------------------------------------------------------------
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'quiz_sessions'
+  ) then
+    alter publication supabase_realtime add table public.quiz_sessions;
+  end if;
+end $$;
 
-alter publication supabase_realtime add table public.quiz_sessions;
-alter publication supabase_realtime add table public.quiz_players;
-alter publication supabase_realtime add table public.quiz_answers;
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'quiz_players'
+  ) then
+    alter publication supabase_realtime add table public.quiz_players;
+  end if;
+end $$;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'quiz_answers'
+  ) then
+    alter publication supabase_realtime add table public.quiz_answers;
+  end if;
+end $$;
