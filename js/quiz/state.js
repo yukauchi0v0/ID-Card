@@ -19,28 +19,28 @@ export const QUESTIONS = [
     text: "NFC 感應最方便的地方是？",
     options: ["要下載 APP", "手機靠上去就能開網頁", "一定要用電腦", "需要先輸入帳號"],
     answer: 1,
-    durationMs: 15000
+    durationMs: 30000
   },
   {
     id: "q3",
     text: "做沉浸式體驗，最重要的第一步是？",
     options: ["先做出很酷的畫面", "先讓觀眾願意停下來", "先寫好新聞稿", "先印名片"],
     answer: 1,
-    durationMs: 15000
+    durationMs: 30000
   },
   {
     id: "q4",
     text: "「媒合」的概念，比較接近下列哪一種？",
     options: ["單方面選人", "雙方互相認識後配對", "抽獎", "填問卷"],
     answer: 1,
-    durationMs: 15000
+    durationMs: 30000
   },
   {
     id: "q5",
     text: "哪一種方式最能讓觀眾離開展場後還記得？",
     options: ["傳單塞滿手", "掃 QR 留下自己的頁面", "什麼都不留", "一直放音樂"],
     answer: 1,
-    durationMs: 15000
+    durationMs: 30000
   }
 ];
 
