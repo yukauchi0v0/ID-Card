@@ -134,15 +134,33 @@ export async function submitAnswer(sessionId, playerId, qIndex, choice, elapsedM
   return { data, error };
 }
 
-/** 訂閱資料表變更；回傳一個取消訂閱的函式。 */
+/** 每個資料表要用哪個欄位過濾：quiz_sessions 只有 id，其他表才有 session_id。 */
+function filterSpec(sessionId) {
+  return {
+    [TABLES.sessions]: { column: "id", value: sessionId },
+    [TABLES.players]: { column: "session_id", value: sessionId },
+    [TABLES.answers]: { column: "session_id", value: sessionId }
+  };
+}
+
+let subscriptionSeq = 0;
+
+/**
+ * 訂閱資料表變更；回傳一個取消訂閱的函式。
+ * 名稱每次都不同，避免同一個主題名稱重複 subscribe 時 supabase-js 丟出
+ * "cannot add postgres_changes callbacks after subscribe()"。
+ */
 export function subscribe(sessionId, onChange) {
   const client = getClient();
   if (!client) return () => {};
-  const channel = client.channel(`quiz-${sessionId}`);
+  subscriptionSeq += 1;
+  const channel = client.channel(`quiz-${sessionId}-${Date.now()}-${subscriptionSeq}`);
+  const filters = filterSpec(sessionId);
   for (const table of Object.values(TABLES)) {
+    const { column, value } = filters[table];
     channel.on(
       "postgres_changes",
-      { event: "*", schema: "public", table, filter: `session_id=eq.${sessionId}` },
+      { event: "*", schema: "public", table, filter: `${column}=eq.${value}` },
       onChange
     );
   }

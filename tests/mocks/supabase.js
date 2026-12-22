@@ -148,24 +148,51 @@ function makeQuery(table) {
   return builder;
 }
 
+// 記錄每個 channel 實際訂閱的內容，讓測試可以驗證過濾條件與名稱。
+let channelLog = [];
+let activeChannelNames = new Set();
+
 export function createClient() {
   return {
     from(table) {
       return makeQuery(table);
     },
-    channel() {
+    channel(name) {
+      if (activeChannelNames.has(name)) {
+        throw new Error(
+          `cannot add \`postgres_changes\` callbacks for realtime:${name} after \`subscribe()\`.`
+        );
+      }
+      activeChannelNames.add(name);
+      const record = { name, filters: [], subscribed: false, removed: false };
+      channelLog.push(record);
       const ch = {
-        on(_type, _filter, cb) {
+        record,
+        on(_type, filter, cb) {
+          if (record.subscribed) {
+            throw new Error(
+              `cannot add \`postgres_changes\` callbacks for realtime:${name} after \`subscribe()\`.`
+            );
+          }
+          if (filter && filter.table === "quiz_sessions" && filter.filter?.startsWith("session_id=")) {
+            throw new Error("invalid column filter: session_id does not exist on quiz_sessions");
+          }
+          record.filters.push(filter);
           listeners.push(cb);
           return ch;
         },
         subscribe() {
+          record.subscribed = true;
           return ch;
         }
       };
       return ch;
     },
     removeChannel(ch) {
+      if (ch?.record) {
+        ch.record.removed = true;
+        activeChannelNames.delete(ch.record.name);
+      }
       return ch;
     }
   };
@@ -174,4 +201,10 @@ export function createClient() {
 export function __reset() {
   for (const key of Object.keys(tables)) tables[key].length = 0;
   listeners = [];
+  channelLog = [];
+  activeChannelNames = new Set();
+}
+
+export function __channelLog() {
+  return channelLog;
 }

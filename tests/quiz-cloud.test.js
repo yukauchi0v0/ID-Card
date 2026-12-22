@@ -4,7 +4,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { __reset, createClient } from "./mocks/supabase.js";
+import { __reset, __channelLog, createClient } from "./mocks/supabase.js";
 
 // cloud.js → shared/supabase.js 在瀏覽器裡會讀 window.supabase；
 // 這裡先準備 window 與 in-memory localStorage，再動態載入。
@@ -86,6 +86,22 @@ test("查不到活動時回傳 null 而不是丟錯", async () => {
   const res = await cloud.fetchSession("LQ-NO-TABLE");
   assert.equal(res.error, null);
   assert.equal(res.data, null);
+});
+
+test("subscribe 用 quiz_sessions.id 過濾，且重複訂閱不會撞名", () => {
+  __reset();
+  const unsub1 = cloud.subscribe("LQ-AB-CD23", () => {});
+  const unsub2 = cloud.subscribe("LQ-AB-CD23", () => {});
+  const log = __channelLog();
+  assert.equal(log.length, 2);
+  assert.notEqual(log[0].name, log[1].name, "兩次訂閱要用不同 channel 名稱");
+  const sessionsFilter = log[0].filters.find((f) => f.table === "quiz_sessions");
+  assert.equal(sessionsFilter.filter, "id=eq.LQ-AB-CD23");
+  const playersFilter = log[0].filters.find((f) => f.table === "quiz_players");
+  assert.equal(playersFilter.filter, "session_id=eq.LQ-AB-CD23");
+  assert.ok(log.every((r) => r.subscribed), "每個 channel 都要 subscribe");
+  unsub1();
+  unsub2();
 });
 
 test("答錯不加分", async () => {
