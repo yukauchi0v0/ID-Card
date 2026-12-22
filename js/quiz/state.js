@@ -12,7 +12,7 @@ export const QUESTIONS = [
     text: "以下哪一個是互動體驗最常見的「接觸點」？",
     options: ["手機相機", "紙本問卷", "報紙廣告", "便利商店發票"],
     answer: 0,
-    durationMs: 15000
+    durationMs: 30000
   },
   {
     id: "q2",

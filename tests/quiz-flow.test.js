@@ -385,7 +385,7 @@ test("兩個頁面匯入的 cloud 函式都存在", () => {
 });
 
 test("客端計分與分數上限一致", () => {
-  const q = { answer: 0, durationMs: 15000 };
+  const q = { answer: 0, durationMs: 30000 };
   assert.equal(scoreAnswer(q, 0, 0).points, 1000);
-  assert.equal(scoreAnswer(q, 0, 15000).points, 500);
+  assert.equal(scoreAnswer(q, 0, 30000).points, 500);
 });
