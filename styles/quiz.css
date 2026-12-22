@@ -238,6 +238,46 @@ html, body {
 
 .quiz-sessions { margin-top: var(--quiz-space); display: grid; gap: 8px; }
 
+.quiz-join-notice {
+  margin: 4px 0 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(255, 209, 102, 0.16);
+  color: var(--quiz-accent);
+  font-weight: 700;
+  display: inline-block;
+  align-self: start;
+}
+
+.quiz-join-notice[hidden] { display: none; }
+
+.quiz-join-notice--pop { animation: quiz-notice-pop 0.35s ease-out; }
+
+@keyframes quiz-notice-pop {
+  0% { transform: scale(0.85); opacity: 0; }
+  60% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.quiz-roster {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quiz-roster[hidden] { display: none; }
+
+.quiz-roster-item {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--quiz-line);
+  background: #1f2630;
+  font-size: clamp(14px, 1.6vw, 18px);
+}
+
 .quiz-session-item {
   display: flex;
   justify-content: space-between;

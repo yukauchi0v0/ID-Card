@@ -62,6 +62,11 @@ class FakeElement {
   }
   append(...nodes) {
     for (const node of nodes) {
+      if (typeof node === "string") {
+        const text = new FakeElement("#text");
+        text.textContent = node;
+        node = text;
+      }
       node.parentElement = this;
       this.children.push(node);
     }
@@ -82,7 +87,7 @@ class FakeElement {
   }
 }
 
-function buildDom(html, { optionIds = [], scoreIds = [] } = {}) {
+function buildDom(html, { optionIds = [], scoreIds = [], hiddenIds = [] } = {}) {
   const byId = new Map();
   for (const m of html.matchAll(/\sid="([^"]+)"/g)) {
     byId.set(m[1], new FakeElement("div", m[1]));
@@ -102,10 +107,19 @@ function buildDom(html, { optionIds = [], scoreIds = [] } = {}) {
     const bar = byId.get(id);
     if (bar) bar.parentElement = new FakeElement("div");
   }
+  for (const id of hiddenIds) {
+    const el = byId.get(id);
+    if (el) el.hidden = true;
+  }
   for (const id of scoreIds) {
     const el = byId.get(id);
     if (!el) continue;
-    const strong = new FakeElement("strong");
+    for (const tag of ["strong", "span"]) {
+      const child = new FakeElement(tag);
+      child.textContent = "0";
+      el.append(child);
+    }
+    continue;
     strong.textContent = "0";
     el.append(strong);
   }
@@ -128,12 +142,22 @@ globalThis.localStorage = {
   setItem: (key, value) => storage.set(key, String(value)),
   removeItem: (key) => storage.delete(key)
 };
-globalThis.setTimeout = (fn) => {
-  // 測試裡不真的等 debounce，直接排進 microtask 之外的下一個 tick
-  Promise.resolve().then(fn);
-  return 1;
+const pendingTimeouts = [];
+let timeoutSeq = 0;
+// 彈出名字收回的 3 秒計時不算進 flush，讓測試看得到彈出狀態
+const realSetImmediate = setImmediate;
+globalThis.setTimeout = (fn, ms) => {
+  // 測試裡不真的等，排進 pendingTimeouts，由 flush() 一次跑完
+  if (Number(ms) >= 3000) return 0;
+  timeoutSeq += 1;
+  pendingTimeouts.push({ id: timeoutSeq, fn });
+  return timeoutSeq;
 };
-globalThis.clearTimeout = () => {};
+globalThis.clearTimeout = (id) => {
+  const i = pendingTimeouts.findIndex((t) => t.id === id);
+  if (i >= 0) pendingTimeouts.splice(i, 1);
+};
+const tick = () => new Promise((resolve) => realSetImmediate(resolve));
 const intervals = new Map();
 let intervalSeq = 0;
 globalThis.setInterval = (fn) => {
@@ -152,7 +176,13 @@ const JOIN_OPTIONS = [0, 1, 2, 3].map((i) => `joinOption${i}`);
 const JOIN_SCORES = ["joinScore", "joinScoreNow", "joinFinalScore"];
 
 const flush = async () => {
-  for (let i = 0; i < 60; i += 1) await new Promise((resolve) => setImmediate(resolve));
+  for (let round = 0; round < 3; round += 1) {
+    // 先讓非同步工作跑完，再跑這個時間點排入的 setTimeout（debounce 刷新）
+    for (let i = 0; i < 15; i += 1) await tick();
+    const queued = pendingTimeouts.splice(0);
+    for (const { fn } of queued) fn();
+  }
+  for (let i = 0; i < 15; i += 1) await tick();
 };
 
 const qrcodeStub = () => ({
@@ -165,7 +195,10 @@ const qrcodeStub = () => ({
 /** 載入 host.js，並換一個新的 window（讓 supabase client 重新使用假的 createClient）。 */
 async function loadHost() {
   for (const id of intervals.keys()) intervals.delete(id);
-  const byId = buildDom(hostHtml, { optionIds: HOST_OPTIONS });
+  const byId = buildDom(hostHtml, {
+    optionIds: HOST_OPTIONS,
+    hiddenIds: ["hostJoinNotice", "hostSession", "hostLobby", "hostStage", "hostBoard", "hostEnd"]
+  });
   currentById = byId;
   globalThis.window = { supabase: { createClient }, qrcode: qrcodeStub };
   globalThis.location = new URL("http://127.0.0.1:8799/quiz-host.html");
@@ -176,7 +209,11 @@ async function loadHost() {
 
 async function loadJoin(sessionId) {
   for (const id of intervals.keys()) intervals.delete(id);
-  const byId = buildDom(joinHtml, { optionIds: JOIN_OPTIONS, scoreIds: JOIN_SCORES });
+  const byId = buildDom(joinHtml, {
+    optionIds: JOIN_OPTIONS,
+    scoreIds: JOIN_SCORES,
+    hiddenIds: ["joinNotice"]
+  });
   currentById = byId;
   globalThis.window = { supabase: { createClient } };
   globalThis.location = new URL(`http://127.0.0.1:8799/quiz-join.html?session=${sessionId}`);
@@ -200,8 +237,10 @@ test("主持人：建立活動、顯示 QR 與活動代碼，按下一題出現�
   );
   assert.ok(byId.get("hostQr").innerHTML.startsWith("<svg"), "QR 要畫出來");
   assert.equal(byId.get("hostError").hidden, true);
+  assert.equal(byId.get("hostHome").hidden, true, "建立活動後要進到等候畫面");
+  assert.equal(byId.get("hostLobby").hidden, false);
 
-  byId.get("hostNextBtn").click();
+  byId.get("hostStartBtn").click();
   await flush();
   assert.equal(byId.get("hostQuestionMeta").textContent, `第 1 / ${QUESTIONS.length} 題`);
   assert.equal(byId.get("stageHeading").textContent, QUESTIONS[0].text);
@@ -222,7 +261,7 @@ test("手機：加入、作答送分，主持端看得到票數；再公布答�
   host.get("hostCreateBtn").click();
   await flush();
   const sessionId = host.get("hostCode").textContent;
-  host.get("hostNextBtn").click();
+  host.get("hostStartBtn").click();
   await flush();
 
   const join = await loadJoin(sessionId);
@@ -260,6 +299,72 @@ test("手機：加入、作答送分，主持端看得到票數；再公布答�
   host.get("hostEndBtn").click();
   await flush();
   assert.equal(host.get("hostEnd").hidden, false);
+});
+
+test("大螢幕首頁：列出可選的活動，點選才進入；建立活動與開始活動是兩步", async () => {
+  __reset();
+  storage.clear();
+  const host = await loadHost();
+  // 開頁在首頁，沒有自動接回上一場
+  assert.equal(host.get("hostHome").hidden, false);
+  assert.equal(host.get("hostLobby").hidden, true);
+  // 先建一場、回首頁，再建一場，確認清單有列出來
+  host.get("hostCreateBtn").click();
+  await flush();
+  const firstId = host.get("hostCode").textContent;
+  const host2 = await loadHost();
+  await flush();
+  const items = host2.get("hostSessionList").children;
+  assert.ok(items.length >= 1, "首頁要列出最近的活動");
+  assert.ok(
+    items[0].children.map((c) => c.textContent).join("").includes(firstId),
+    "清單要顯示活動代碼"
+  );
+  items[0].click();
+  await flush();
+  assert.equal(host2.get("hostHome").hidden, true);
+  assert.equal(host2.get("hostLobby").hidden, false);
+  assert.equal(host2.get("hostCode").textContent, firstId);
+  // 進到等候畫面還不算開始：資料庫狀態仍是 lobby
+  const session = await cloud.fetchSession(firstId);
+  assert.equal(session.data.status, "lobby");
+  // 按開始活動才切到第一題
+  host2.get("hostStartBtn").click();
+  await flush();
+  const started = await cloud.fetchSession(firstId);
+  assert.equal(started.data.status, "question");
+  assert.equal(host2.get("stageHeading").textContent, QUESTIONS[0].text);
+});
+
+test("等候畫面：有人加入時人數更新、名單出現並彈出名字", async () => {
+  __reset();
+  storage.clear();
+  const host = await loadHost();
+  host.get("hostCreateBtn").click();
+  await flush();
+  const sessionId = host.get("hostCode").textContent;
+  assert.equal(host.get("hostPlayerCount").textContent, "0");
+  assert.equal(host.get("hostRoster").hidden, true);
+
+  // 手機加入 → mock 的即時推送通知大螢幕 → 人數、名單、彈出名字
+  const join = await loadJoin(sessionId);
+  join.get("joinNickname").value = "阿明";
+  join.get("joinBtn").click();
+  await flush();
+  assert.equal(host.get("hostPlayerCount").textContent, "1");
+  assert.equal(host.get("hostRoster").children.length, 1);
+  assert.equal(host.get("hostRoster").children[0].textContent, "阿明");
+  assert.equal(host.get("hostJoinNotice").hidden, false, "要彈出名字");
+  assert.ok(host.get("hostJoinNotice").textContent.includes("阿明"));
+
+  // 再一個人加入 → 人數 2、名單 2 筆、彈出第二個名字
+  // 直接寫進資料庫（模擬手機），大螢幕靠 mock 的即時推送刷新
+  await cloud.joinPlayer(sessionId, "player2", "小華");
+  await flush();
+  assert.equal(host.get("hostPlayerCount").textContent, "2");
+  assert.equal(host.get("hostRoster").children.length, 2);
+  assert.equal(host.get("hostRoster").children[1].textContent, "小華");
+  assert.ok(host.get("hostJoinNotice").textContent.includes("小華"));
 });
 
 test("兩個頁面匯入的 cloud 函式都存在", () => {

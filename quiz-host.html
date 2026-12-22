@@ -16,14 +16,22 @@
       <p id="hostSession" class="quiz-code" hidden></p>
     </header>
 
-    <!-- 開場：建立活動、顯示 QR 與加入人數 -->
-    <section id="hostLobby" class="quiz-panel" aria-labelledby="lobbyHeading">
-      <h2 id="lobbyHeading" class="quiz-panel__heading">先建立一場活動</h2>
-      <p id="hostHint" class="quiz-hint">按「開始活動」後，把畫面投影出來，讓大家用手機掃 QR code 加入。</p>
+    <!-- 首頁：選擇要進行的活動 -->
+    <section id="hostHome" class="quiz-panel" aria-labelledby="homeHeading">
+      <h2 id="homeHeading" class="quiz-panel__heading">選擇要進行的活動</h2>
+      <p id="hostHint" class="quiz-hint">先選擇或建立一場活動，進入等候畫面後再開始活動。</p>
+      <div id="hostSessionList" class="quiz-sessions" aria-label="活動清單"></div>
+      <p id="hostHomeEmpty" class="quiz-hint" hidden>目前還沒有活動，先建立一場吧。</p>
       <div class="quiz-actions">
-        <button id="hostCreateBtn" class="quiz-btn quiz-btn--primary" type="button">開始活動</button>
+        <button id="hostCreateBtn" class="quiz-btn quiz-btn--primary" type="button">建立新活動</button>
         <button id="hostReuseBtn" class="quiz-btn" type="button">沿用上一場</button>
       </div>
+    </section>
+
+    <!-- 等候：顯示 QR、活動代碼、加入人數與加入名單 -->
+    <section id="hostLobby" class="quiz-panel" hidden aria-labelledby="lobbyHeading">
+      <h2 id="lobbyHeading" class="quiz-panel__heading">等候大家加入</h2>
+      <p class="quiz-hint">把這個畫面投影出來，讓大家用手機掃 QR code 加入；準備好再按「開始活動」。</p>
       <div class="quiz-join">
         <div id="hostQr" class="quiz-qr" aria-label="加入活動的 QR code"></div>
         <div class="quiz-join__info">
@@ -32,9 +40,13 @@
           <p class="quiz-label">加入頁網址</p>
           <p id="hostJoinUrl" class="quiz-url">—</p>
           <p class="quiz-count">已加入：<strong id="hostPlayerCount">0</strong> 人</p>
+          <p id="hostJoinNotice" class="quiz-join-notice" role="status" aria-live="polite"></p>
+          <ol id="hostRoster" class="quiz-roster" aria-label="已加入名單"></ol>
         </div>
       </div>
-      <div id="hostSessionList" class="quiz-sessions"></div>
+      <div class="quiz-actions">
+        <button id="hostStartBtn" class="quiz-btn quiz-btn--primary" type="button">開始活動</button>
+      </div>
     </section>
 
     <!-- 進行中：題目、讀條、選項與票數 -->

@@ -1,10 +1,10 @@
 /**
- * 大螢幕（quiz-host.html）：建立活動、顯示 QR、同步題目與票數、排行榜。
+ * 大螢幕（quiz-host.html）：選擇活動 → 等候加入（QR、代碼、加入人數與名單）→
+ * 開始活動（出題、讀條、票數）→ 公布答案 → 下一題 → 結束與排行榜。
  *
- * 流程：開始活動 → 大家掃 QR 加入 → 下一題（開始讀條）→ 時間到或全員作答 → 公布答案 → 下一題 → 結束。
  * 資料會寫進 Supabase（quiz_sessions / quiz_players / quiz_answers），大螢幕與手機透過即時推送同步。
  */
-import { QUESTIONS, rankPlayers, remainingMs } from "./state.js";
+import { QUESTIONS, normalizeStatus, rankPlayers, remainingMs } from "./state.js";
 import {
   isConfigured,
   createSession,
@@ -19,11 +19,14 @@ import { renderQrSvg } from "./qr.js";
 
 const $ = (id) => document.getElementById(id);
 const SESSION_KEY = "idc.quiz.hostSession";
+const STATUS_LABEL = { lobby: "等候中", question: "進行中", reveal: "公布答案", ended: "已結束" };
 
 const els = {
   app: $("hostApp"),
   title: $("hostTitle"),
   session: $("hostSession"),
+  home: $("hostHome"),
+  homeEmpty: $("hostHomeEmpty"),
   lobby: $("hostLobby"),
   stage: $("hostStage"),
   board: $("hostBoard"),
@@ -35,6 +38,9 @@ const els = {
   code: $("hostCode"),
   joinUrl: $("hostJoinUrl"),
   playerCount: $("hostPlayerCount"),
+  joinNotice: $("hostJoinNotice"),
+  roster: $("hostRoster"),
+  startBtn: $("hostStartBtn"),
   sessionList: $("hostSessionList"),
   meta: $("hostQuestionMeta"),
   question: $("stageHeading"),
@@ -59,18 +65,20 @@ const els = {
 
 let state = {
   sessionId: null,
-  status: "lobby",
+  status: null, // null = 在首頁選擇活動
   qIndex: -1,
   startedAt: null,
   durationMs: 15000,
   offsetMs: 0,
   players: [],
   answers: [],
+  seenPlayers: new Set(),
   unsub: null,
   tick: null
 };
 
 const TICK_MS = 250;
+const NOTICE_MS = 3200;
 
 function setHidden(node, hidden) {
   node.hidden = Boolean(hidden);
@@ -84,11 +92,13 @@ function showError(message) {
 // ---- 畫面切換 ---------------------------------------------------------------
 function renderPanels() {
   const s = state.status;
-  setHidden(els.lobby, s !== "lobby");
+  const inSession = Boolean(state.sessionId) && s !== null;
+  setHidden(els.home, inSession);
+  setHidden(els.lobby, !inSession || s !== "lobby");
   setHidden(els.stage, s !== "question" && s !== "reveal");
   setHidden(els.board, s !== "reveal");
   setHidden(els.end, s !== "ended");
-  setHidden(els.session, !state.sessionId);
+  setHidden(els.session, !inSession);
   // 作答中才需要「公布答案」；時間到時大螢幕會自動公布
   els.revealBtn.hidden = s !== "question";
 }
@@ -113,6 +123,39 @@ function renderSessionInfo() {
 function renderPlayerCount() {
   els.playerCount.textContent = String(state.players.length);
   els.joined.textContent = String(state.players.length);
+}
+
+/** 等候畫面的名單：照加入順序列出名字。 */
+function renderRoster() {
+  els.roster.replaceChildren();
+  const joined = [...state.players].sort((a, b) =>
+    String(a.joined_at || "").localeCompare(String(b.joined_at || ""))
+  );
+  for (const player of joined) {
+    const li = document.createElement("li");
+    li.className = "quiz-roster-item";
+    li.textContent = player.nickname || "玩家";
+    els.roster.append(li);
+  }
+  els.roster.hidden = joined.length === 0;
+}
+
+/** 有新的人加入時，在名單上方彈出「○○ 加入了」。 */
+function announceNewPlayers(players) {
+  const fresh = players.filter((p) => !state.seenPlayers.has(p.id));
+  for (const p of players) state.seenPlayers.add(p.id);
+  if (!fresh.length) return;
+  const names = fresh.map((p) => p.nickname || "玩家");
+  els.joinNotice.textContent = `${names.join("、")} 加入了！`;
+  els.joinNotice.hidden = false;
+  els.joinNotice.classList.remove("quiz-join-notice--pop");
+  // 重新觸發彈出動畫
+  void els.joinNotice.offsetWidth;
+  els.joinNotice.classList.add("quiz-join-notice--pop");
+  if (state.noticeTimer) clearTimeout(state.noticeTimer);
+  state.noticeTimer = setTimeout(() => {
+    els.joinNotice.hidden = true;
+  }, NOTICE_MS);
 }
 
 // ---- 題目與票數 -------------------------------------------------------------
@@ -197,6 +240,7 @@ function renderLeaderboard(targetEl = els.leaderboard) {
 function renderAll() {
   renderPanels();
   renderPlayerCount();
+  renderRoster();
   renderQuestion();
   renderTimer();
   renderLeaderboard();
@@ -214,6 +258,10 @@ async function refreshData() {
   }
   if (!playersRes.error) {
     state.players = playersRes.data;
+    // 第一次載入時只記錄已看到的人；之後才出現的算新加入，會彈出名字
+    if (state.loaded) announceNewPlayers(state.players);
+    else state.players.forEach((p) => state.seenPlayers.add(p.id));
+    state.loaded = true;
   }
   await refreshAnswers();
   renderAll();
@@ -229,7 +277,7 @@ async function refreshAnswers() {
 }
 
 function applySession(row) {
-  state.status = row.status || "lobby";
+  state.status = normalizeStatus(row.status);
   state.qIndex = typeof row.q_index === "number" ? row.q_index : -1;
   state.startedAt = row.q_started_at || null;
   state.durationMs = row.q_duration_ms || 15000;
@@ -284,7 +332,23 @@ function scheduleRefresh() {
 }
 
 // ---- 主持人動作 -------------------------------------------------------------
-async function startActivity() {
+function saveSessionId(sessionId) {
+  try {
+    localStorage.setItem(SESSION_KEY, sessionId);
+  } catch {
+    /* 忽略 */
+  }
+}
+
+function clearNotice() {
+  if (state.noticeTimer) clearTimeout(state.noticeTimer);
+  state.noticeTimer = null;
+  els.joinNotice.hidden = true;
+  els.joinNotice.textContent = "";
+}
+
+/** 建立新活動（只建立，不會開始活動）。建立後停在等候畫面。 */
+async function createActivity() {
   showError("");
   if (!isConfigured()) {
     showError("Supabase 尚未載入，請確認網路後重新整理。");
@@ -295,25 +359,32 @@ async function startActivity() {
     showError(`建立活動失敗：${error?.message || "未知錯誤"}`);
     return;
   }
-  try {
-    localStorage.setItem(SESSION_KEY, data.id);
-  } catch {
-    /* 忽略 */
-  }
+  saveSessionId(data.id);
   await attachSession(data.id);
 }
 
+/** 接上一場活動，停留在它目前的狀態（lobby 就看到等候畫面）。 */
 async function attachSession(sessionId) {
+  showError("");
+  clearNotice();
   state.sessionId = sessionId;
   state.status = "lobby";
   state.qIndex = -1;
   state.players = [];
   state.answers = [];
+  state.seenPlayers = new Set();
+  state.loaded = false;
   renderSessionInfo();
   if (state.unsub) state.unsub();
   state.unsub = subscribe(sessionId, scheduleRefresh);
   await refreshData();
   renderAll();
+}
+
+/** 等候畫面按「開始活動」：切到第一題，手機就會跳出題目。 */
+async function startActivity() {
+  if (!state.sessionId) return;
+  await startNextQuestion();
 }
 
 async function startNextQuestion() {
@@ -376,60 +447,78 @@ function loadSavedSession() {
   }
 }
 
+/** 回到首頁：取消目前的場次，重新列出最近活動。 */
+async function showHome() {
+  if (state.unsub) {
+    state.unsub();
+    state.unsub = null;
+  }
+  if (state.tick) {
+    clearInterval(state.tick);
+    state.tick = null;
+  }
+  clearNotice();
+  state.sessionId = null;
+  state.status = null;
+  state.qIndex = -1;
+  state.players = [];
+  state.answers = [];
+  state.seenPlayers = new Set();
+  state.loaded = false;
+  renderAll();
+  await renderRecentSessions();
+}
+
 async function renderRecentSessions() {
   els.sessionList.replaceChildren();
-  const { data } = await listRecentSessions(5);
+  const { data } = await listRecentSessions(6);
   for (const row of data) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "quiz-session-item";
     const label = document.createElement("span");
-    label.textContent = `${row.id} · ${row.status} · ${new Date(row.created_at).toLocaleString()}`;
-    const reuse = document.createElement("span");
-    reuse.textContent = "沿用";
-    button.append(label, reuse);
+    label.textContent = `${row.id} · ${STATUS_LABEL[row.status] || row.status} · ${new Date(
+      row.created_at
+    ).toLocaleString()}`;
+    const go = document.createElement("span");
+    go.textContent = "進入";
+    button.append(label, go);
     button.addEventListener("click", () => {
       attachSession(row.id);
     });
     els.sessionList.append(button);
   }
+  els.homeEmpty.hidden = data.length > 0;
 }
 
 // ---- 事件 -------------------------------------------------------------------
-els.createBtn.addEventListener("click", startActivity);
+els.createBtn.addEventListener("click", createActivity);
+els.startBtn.addEventListener("click", startActivity);
 els.reuseBtn.addEventListener("click", () => {
-  const id = state.sessionId || loadSavedSession();
+  const id = loadSavedSession();
   if (id) {
     attachSession(id);
   } else {
-    showError("目前沒有可沿用的活動，先按「開始活動」。");
+    showError("目前沒有可沿用的活動，先按「建立新活動」。");
   }
 });
 els.nextBtn.addEventListener("click", startNextQuestion);
 els.revealBtn.addEventListener("click", goReveal);
 els.endBtn.addEventListener("click", endActivity);
 els.againBtn.addEventListener("click", () => {
-  attachSession(state.sessionId);
+  createActivity();
 });
 
-// 開啟頁面時：沿用上一個活動（重新整理後接回原本場次）
+// 開啟頁面時停在首頁（選擇活動），不自動接回上一場；
+// 想繼續上一場就按「沿用上一場」或從活動清單點選。
 async function init() {
   if (!isConfigured()) {
     showError("Supabase 尚未載入，請確認網路後重新整理。");
     renderPanels();
     return;
   }
-  const saved = loadSavedSession();
-  if (saved) {
-    const res = await fetchSession(saved);
-    if (!res.error && res.data) {
-      await attachSession(saved);
-      renderAll();
-      return;
-    }
-  }
   renderPanels();
-  renderRecentSessions();
+  await renderRecentSessions();
 }
 
 renderAll();
