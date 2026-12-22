@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>媒合所 · 開業小鎮</title>
+<meta name="claude:search" content="展區電視右半邊用的展示畫面：一座像模型縮景的小島，分成科技山丘、創意森林、輕鬆湖畔、生活花田、效率市區和島側的地底洞窟。有人開公司時切到剖面方塊特寫，左邊大字顯示公司名稱，依選擇長出電腦、火箭、咖啡杯等外型，完成後落腳到對應區域。目前使用示範資料。">
+<style>
+  :root{--ink:#1d2033;--cream:#fff8ea;--pink:#e2607e;--yellow:#ffd86b}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#bfe6f5;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+  canvas{position:fixed;inset:0;display:block}
+  .hud{position:fixed;pointer-events:none;color:var(--ink);transition:color 1.5s}
+  body.night .hud{color:#fff}
+  .brand{top:3vh;left:3vw}
+  .brand .t{font-size:clamp(20px,3.2vw,46px);font-weight:900;letter-spacing:.03em;line-height:1.1}
+  .brand .s{font-size:clamp(11px,1.2vw,18px);opacity:.75;margin-top:.4em}
+  .clock{top:3vh;right:3vw;text-align:right;font-size:clamp(11px,1.2vw,18px)}
+  .clock b{display:block;font-size:2.2em;font-weight:900;line-height:1}
+  .stats{left:3vw;right:3vw;bottom:3vh;display:flex;gap:1.2vw}
+  .stat{flex:1;background:rgba(255,248,234,.88);color:var(--ink);border-radius:18px;padding:1.4vh 1.2vw;box-shadow:0 6px 24px rgba(30,40,80,.15)}
+  .stat .k{font-size:clamp(10px,1vw,15px);opacity:.65}
+  .stat .v{font-size:clamp(15px,2vw,30px);font-weight:900;margin-top:.15em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .toast{top:16vh;left:0;right:0;display:flex;justify-content:center}
+  .toast .box{background:var(--yellow);color:var(--ink);border-radius:999px;padding:1.2vh 2.4vw;font-size:clamp(14px,1.9vw,28px);font-weight:900;box-shadow:0 10px 30px rgba(0,0,0,.2);transform:translateY(-16px) scale(.96);opacity:0;transition:all .5s cubic-bezier(.2,.9,.3,1.3);max-width:92vw;text-align:center}
+  .toast .box.on{transform:none;opacity:1}
+  .pin{position:fixed;pointer-events:none;transform:translate(-50%,-100%);background:var(--cream);color:var(--ink);border-radius:12px;padding:.5em .9em;font-weight:900;font-size:clamp(12px,1.4vw,22px);white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.18);opacity:0;transition:opacity .4s}
+  .pin small{display:block;font-weight:500;font-size:.62em;opacity:.7}
+  .pin::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:var(--cream)}
+  .pin.on{opacity:1}
+  .demo{position:fixed;bottom:.6vh;right:1vw;font-size:11px;opacity:.45;color:var(--ink)}
+  .maker{position:fixed;left:4vw;top:50%;transform:translate(-30px,-50%);width:min(40vw,560px);opacity:0;transition:all .6s cubic-bezier(.2,.9,.3,1);pointer-events:none;color:var(--ink);z-index:3}
+  .maker.on{opacity:1;transform:translate(0,-50%)}
+  .mk-boss{display:inline-block;background:var(--ink);color:#fff;border-radius:999px;padding:.4em 1em;font-weight:700;font-size:clamp(12px,1.3vw,20px)}
+  .mk-name{font-size:clamp(28px,3.6vw,62px);font-weight:900;line-height:1.1;margin:.35em 0 .5em;word-break:keep-all;overflow-wrap:anywhere}
+  .mk-steps{list-style:none;display:grid;gap:.7em;font-size:clamp(13px,1.4vw,22px)}
+  .mk-steps li{display:flex;flex-direction:column;gap:.15em;padding:.6em .9em;border-radius:14px;background:rgba(255,248,234,.55);border:2px dashed rgba(29,32,51,.2);transition:all .4s}
+  .mk-steps li span{font-size:.72em;opacity:.65}
+  .mk-steps li b{font-weight:900;opacity:.4}
+  .mk-steps li.done{background:#fff8ea;border:2px solid var(--ink)}
+  .mk-steps li.done b{opacity:1}
+  .mk-done{margin-top:1em;font-size:clamp(14px,1.6vw,26px);font-weight:900;color:#d9486f;min-height:1.4em}
+  body.making .brand,body.making .stats{opacity:0;transition:opacity .4s}
+  .brand,.stats{transition:opacity .4s}
+  @media (max-aspect-ratio:1/1){.maker{top:5vh;transform:none;width:auto;right:4vw}.maker.on{transform:none}.mk-steps{grid-template-columns:repeat(3,1fr);gap:.5em}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="hud brand"><div class="t">媒合所 開業小鎮</div><div class="s">每開一間公司，小鎮就多一棟房子</div></div>
+<div class="hud clock" id="clock"></div>
+<div class="hud toast"><div class="box" id="toast"></div></div>
+<div class="pin" id="pin"></div>
+<div class="maker" id="maker">
+  <div class="mk-boss" id="mkBoss"></div>
+  <div class="mk-name" id="mkName"></div>
+  <ol class="mk-steps" id="mkSteps"></ol>
+  <div class="mk-done" id="mkDone"></div>
+</div>
+<div class="hud stats">
+  <div class="stat"><div class="k">今日開業</div><div class="v" id="sCount">0 間</div></div>
+  <div class="stat"><div class="k">最熱門區域</div><div class="v" id="sItem">—</div></div>
+  <div class="stat"><div class="k">最搶手設計師</div><div class="v" id="sDesigner">—</div></div>
+</div>
+<div class="demo">示範：空白鍵＝開一間公司　N＝切換 17:00 閉展</div>
+<script src="../vendor/supabase.js"></script>
+<script type="module" src="world.js"></script>
+<script type="module" src="feed.js"></script>
+</body>
+</html>
