@@ -5,37 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#101418" />
   <link rel="icon" href="data:," />
-  <title>即時問答 · 大螢幕</title>
+  <title>開業模擬 · 大螢幕</title>
   <link rel="stylesheet" href="styles/quiz.css" />
 </head>
 <body class="quiz quiz--host">
   <main id="hostApp" class="quiz-shell">
     <header class="quiz-top">
-      <p class="quiz-eyebrow">ID CARD · LIVE QUIZ</p>
-      <h1 id="hostTitle" class="quiz-title">即時問答</h1>
+      <p class="quiz-eyebrow">ID CARD · STARTUP SIMULATOR</p>
+      <h1 id="hostTitle" class="quiz-title">開業模擬</h1>
       <p id="hostSession" class="quiz-code" hidden></p>
     </header>
 
-    <!-- 首頁：選擇要進行的活動 -->
+    <!-- 首頁：選擇要進行的場次 -->
     <section id="hostHome" class="quiz-panel" aria-labelledby="homeHeading">
-      <h2 id="homeHeading" class="quiz-panel__heading">選擇要進行的活動</h2>
-      <p id="hostHint" class="quiz-hint">先選擇或建立一場活動，進入等候畫面後再開始活動。</p>
-      <div id="hostSessionList" class="quiz-sessions" aria-label="活動清單"></div>
-      <p id="hostHomeEmpty" class="quiz-hint" hidden>目前還沒有活動，先建立一場吧。</p>
+      <h2 id="homeHeading" class="quiz-panel__heading">選擇要進行的場次</h2>
+      <p id="hostHint" class="quiz-hint">建立新場次，進入等候畫面後讓玩家掃 QR code 加入。一次只會有一位玩家操作，其他加入的人可以一起看大螢幕。</p>
+      <div id="hostSessionList" class="quiz-sessions" aria-label="場次清單"></div>
+      <p id="hostHomeEmpty" class="quiz-hint" hidden>目前還沒有場次，先建立一場吧。</p>
       <div class="quiz-actions">
-        <button id="hostCreateBtn" class="quiz-btn quiz-btn--primary" type="button">建立新活動</button>
+        <button id="hostCreateBtn" class="quiz-btn quiz-btn--primary" type="button">建立新場次</button>
         <button id="hostReuseBtn" class="quiz-btn" type="button">沿用上一場</button>
       </div>
     </section>
 
-    <!-- 等候：顯示 QR、活動代碼、加入人數與加入名單 -->
+    <!-- 等候：顯示 QR、場次代碼、加入人數與名單 -->
     <section id="hostLobby" class="quiz-panel" hidden aria-labelledby="lobbyHeading">
-      <h2 id="lobbyHeading" class="quiz-panel__heading">等候大家加入</h2>
-      <p class="quiz-hint">把這個畫面投影出來，讓大家用手機掃 QR code 加入；準備好再按「開始活動」。</p>
+      <h2 id="lobbyHeading" class="quiz-panel__heading">等候玩家加入</h2>
+      <p class="quiz-hint">把這個畫面投影出來，讓玩家用手機掃 QR code 加入；準備好再按「開始這一輪」。</p>
       <div class="quiz-join">
-        <div id="hostQr" class="quiz-qr" aria-label="加入活動的 QR code"></div>
+        <div id="hostQr" class="quiz-qr" aria-label="加入場次的 QR code"></div>
         <div class="quiz-join__info">
-          <p class="quiz-label">活動代碼</p>
+          <p class="quiz-label">場次代碼</p>
           <p id="hostCode" class="quiz-code quiz-code--big">—</p>
           <p class="quiz-label">加入頁網址</p>
           <p id="hostJoinUrl" class="quiz-url">—</p>
@@ -45,45 +45,48 @@
         </div>
       </div>
       <div class="quiz-actions">
-        <button id="hostStartBtn" class="quiz-btn quiz-btn--primary" type="button">開始活動</button>
+        <button id="hostStartBtn" class="quiz-btn quiz-btn--primary" type="button" disabled>開始這一輪</button>
       </div>
     </section>
 
-    <!-- 進行中：題目、讀條、選項與票數 -->
+    <!-- 進行中：事件、選項與玩家的選擇 -->
     <section id="hostStage" class="quiz-panel" hidden aria-labelledby="stageHeading">
-      <p id="hostQuestionMeta" class="quiz-meta">第 1 / 5 題</p>
+      <div class="game-stage__top">
+        <p id="hostQuestionMeta" class="quiz-meta"></p>
+        <p id="hostPlayerBadge" class="game-player"></p>
+      </div>
+      <ol id="hostStepper" class="game-stepper" aria-label="進度"></ol>
       <h2 id="stageHeading" class="quiz-question">準備開始</h2>
-      <div class="quiz-timer" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <div id="hostTimerBar" class="quiz-timer__fill"></div>
+      <p id="hostNarrative" class="game-narrative"></p>
+      <div id="hostIdentity" class="game-identity" hidden>
+        <p class="game-identity__label">你的初始身分</p>
+        <p id="hostIdentityName" class="game-identity__name"></p>
+        <p id="hostIdentityDesc" class="game-identity__desc"></p>
       </div>
-      <p id="hostTimerText" class="quiz-timer__text">—</p>
+      <div id="hostTimer" class="quiz-timer" role="progressbar" aria-label="本步剩餘時間" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+        <span id="hostTimerBar" class="quiz-timer__fill"></span>
+      </div>
+      <p id="hostTimerText" class="quiz-timer__text" hidden></p>
       <ol id="hostOptions" class="quiz-options" aria-label="選項">
-        <li id="hostOption0" class="quiz-option"><span class="quiz-option__letter">A</span><span class="quiz-option__label"></span><span class="quiz-option__votes">0</span></li>
-        <li id="hostOption1" class="quiz-option"><span class="quiz-option__letter">B</span><span class="quiz-option__label"></span><span class="quiz-option__votes">0</span></li>
-        <li id="hostOption2" class="quiz-option"><span class="quiz-option__letter">C</span><span class="quiz-option__label"></span><span class="quiz-option__votes">0</span></li>
-        <li id="hostOption3" class="quiz-option"><span class="quiz-option__letter">D</span><span class="quiz-option__label"></span><span class="quiz-option__votes">0</span></li>
+        <li id="hostOption0" class="quiz-option"><span class="quiz-option__letter">A</span><span class="quiz-option__body"><span class="quiz-option__label"></span><span class="quiz-option__hint"></span></span><span class="quiz-option__votes"></span></li>
+        <li id="hostOption1" class="quiz-option"><span class="quiz-option__letter">B</span><span class="quiz-option__body"><span class="quiz-option__label"></span><span class="quiz-option__hint"></span></span><span class="quiz-option__votes"></span></li>
+        <li id="hostOption2" class="quiz-option"><span class="quiz-option__letter">C</span><span class="quiz-option__body"><span class="quiz-option__label"></span><span class="quiz-option__hint"></span></span><span class="quiz-option__votes"></span></li>
+        <li id="hostOption3" class="quiz-option"><span class="quiz-option__letter">D</span><span class="quiz-option__body"><span class="quiz-option__label"></span><span class="quiz-option__hint"></span></span><span class="quiz-option__votes"></span></li>
+        <li id="hostOption4" class="quiz-option"><span class="quiz-option__letter">E</span><span class="quiz-option__body"><span class="quiz-option__label"></span><span class="quiz-option__hint"></span></span><span class="quiz-option__votes"></span></li>
+        <li id="hostOption5" class="quiz-option"><span class="quiz-option__letter">F</span><span class="quiz-option__body"><span class="quiz-option__label"></span><span class="quiz-option__hint"></span></span><span class="quiz-option__votes"></span></li>
       </ol>
-      <p id="hostAnswered" class="quiz-count">已作答：<strong id="hostAnsweredCount">0</strong> / <span id="hostJoinedCount">0</span></p>
+      <p id="hostAnswered" class="quiz-count"></p>
       <div class="quiz-actions">
-        <button id="hostNextBtn" class="quiz-btn quiz-btn--primary" type="button">下一題</button>
-        <button id="hostRevealBtn" class="quiz-btn" type="button" hidden>公布答案</button>
-        <button id="hostEndBtn" class="quiz-btn quiz-btn--danger" type="button">結束活動</button>
+        <button id="hostEndBtn" class="quiz-btn quiz-btn--danger" type="button">結束這一輪</button>
       </div>
     </section>
 
-    <!-- 排行榜 -->
-    <section id="hostBoard" class="quiz-panel" hidden aria-labelledby="boardHeading">
-      <h2 id="boardHeading" class="quiz-panel__heading">排行榜</h2>
-      <ol id="hostLeaderboard" class="quiz-leaderboard"></ol>
-    </section>
-
-    <!-- 結束 -->
+    <!-- 結束：最終報告 -->
     <section id="hostEnd" class="quiz-panel" hidden aria-labelledby="endHeading">
-      <h2 id="endHeading" class="quiz-panel__heading">這一場結束了</h2>
-      <p id="hostEndSummary" class="quiz-hint"></p>
-      <ol id="hostEndBoard" class="quiz-leaderboard"></ol>
+      <h2 id="endHeading" class="quiz-panel__heading">這一輪結束了</h2>
+      <div id="hostReport"></div>
       <div class="quiz-actions">
-        <button id="hostAgainBtn" class="quiz-btn quiz-btn--primary" type="button">再開一場</button>
+        <button id="hostAgainBtn" class="quiz-btn quiz-btn--primary" type="button">再開一輪</button>
       </div>
     </section>
 

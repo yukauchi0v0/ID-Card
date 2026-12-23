@@ -296,3 +296,130 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .quiz-timer__fill { transition: none; }
 }
+
+/* ---------------------------------------------------------------------------
+   開業模擬（大螢幕＋手機）
+   --------------------------------------------------------------------------- */
+
+[hidden] { display: none !important; }
+
+#hostOption4 .quiz-option__letter,
+#joinOption4 .quiz-option__letter,
+.quiz-option--e .quiz-option__letter { background: #7c3aed; }
+
+#hostOption5 .quiz-option__letter,
+#joinOption5 .quiz-option__letter,
+.quiz-option--f .quiz-option__letter { background: #0ea5e9; }
+
+.quiz-option__body { flex: 1; display: grid; gap: 3px; }
+.quiz-option__body .quiz-option__label { flex: initial; }
+.quiz-option__hint { color: var(--quiz-muted); font-size: 0.82em; line-height: 1.35; }
+
+.quiz-option.is-dimmed { opacity: 0.5; }
+.quiz-option.is-chosen { box-shadow: 0 0 0 3px var(--quiz-accent) inset; }
+.quiz-option--button { color: var(--quiz-text); }
+.quiz-option--button:focus-visible { outline: 3px solid var(--quiz-accent); outline-offset: 2px; }
+
+.quiz-options[data-count="3"] .quiz-option:nth-child(3),
+.quiz-options[data-count="5"] .quiz-option:nth-child(5) { grid-column: 1 / -1; }
+
+.game-stage__top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+}
+.game-player { margin: 0 0 6px; color: var(--quiz-muted); }
+
+.game-stepper {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 var(--quiz-space);
+  padding: 0;
+}
+.game-stepper__item {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--quiz-line);
+  color: var(--quiz-muted);
+  font-size: clamp(12px, 1.5vw, 16px);
+}
+.game-stepper__item.is-current {
+  color: #1a1a1a;
+  background: var(--quiz-accent);
+  border-color: var(--quiz-accent);
+  font-weight: 700;
+}
+.game-stepper__item.is-done { color: var(--quiz-text); border-color: var(--quiz-muted); }
+
+.game-narrative {
+  margin: 0 0 var(--quiz-space);
+  font-size: clamp(16px, 2vw, 22px);
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.game-identity {
+  margin: 0 0 var(--quiz-space);
+  padding: var(--quiz-space);
+  border-radius: 12px;
+  border: 1px solid var(--quiz-accent);
+  background: rgba(255, 209, 102, 0.08);
+}
+.game-identity__label { margin: 0 0 4px; color: var(--quiz-accent); font-size: 13px; letter-spacing: 0.08em; }
+.game-identity__name { margin: 0 0 6px; font-size: clamp(22px, 3vw, 34px); font-weight: 700; }
+.game-identity__desc { margin: 0; color: var(--quiz-muted); line-height: 1.6; }
+
+.game-report { display: grid; gap: var(--quiz-space); }
+.game-report__head { display: grid; gap: 4px; }
+.game-report__company { margin: 0; font-size: clamp(30px, 5vw, 56px); line-height: 1.1; }
+.game-report__info { display: grid; gap: 6px; margin: 0; }
+.game-report__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--quiz-line);
+}
+.game-report__label { color: var(--quiz-muted); }
+.game-report__value { margin: 0; font-weight: 700; text-align: right; }
+.game-report__subheading { margin: 0 0 10px; font-size: clamp(16px, 2vw, 22px); }
+.game-report__line { margin: 0 0 10px; line-height: 1.7; }
+
+.game-tag {
+  display: grid;
+  grid-template-columns: 4.5em 1fr 2.5em;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.game-tag__label { font-weight: 700; }
+.game-tag__track { height: 10px; border-radius: 999px; background: #0d1117; overflow: hidden; }
+.game-tag__fill { display: block; height: 100%; background: var(--quiz-accent); border-radius: inherit; }
+.game-tag--top .game-tag__label { color: var(--quiz-accent); }
+.game-tag--bottom .game-tag__label { color: #ffb3b5; }
+.game-tag__count { text-align: right; font-variant-numeric: tabular-nums; color: var(--quiz-muted); }
+
+.game-report__match {
+  padding: var(--quiz-space);
+  border: 1px solid var(--quiz-accent);
+  border-radius: 12px;
+  background: rgba(255, 209, 102, 0.08);
+}
+.game-report__designer { margin: 0 0 4px; font-size: clamp(26px, 4vw, 44px); }
+.game-report__designer-tag { margin: 0 0 10px; color: var(--quiz-accent); font-weight: 700; }
+.game-report__reason { margin: 0 0 10px; line-height: 1.7; }
+.game-report__cta { margin: 0; color: var(--quiz-muted); }
+
+.game-report__event-list { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
+.game-report__event { line-height: 1.5; }
+.game-report__event-number { color: var(--quiz-accent); margin-right: 8px; }
+.game-report__event-title { color: var(--quiz-text); }
+
+@media (max-width: 560px) {
+  .game-report__row { flex-direction: column; gap: 2px; }
+  .game-report__value { text-align: left; }
+}

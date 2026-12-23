@@ -2,64 +2,59 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#101418" />
   <link rel="icon" href="data:," />
-  <title>即時問答 · 加入</title>
+  <title>開業模擬 · 手機</title>
   <link rel="stylesheet" href="styles/quiz.css" />
 </head>
 <body class="quiz quiz--join">
-  <main id="joinApp" class="quiz-shell quiz-shell--narrow">
+  <main id="joinApp" class="quiz-shell">
     <header class="quiz-top">
-      <p class="quiz-eyebrow">ID CARD · LIVE QUIZ</p>
-      <h1 id="joinTitle" class="quiz-title">加入問答</h1>
+      <p class="quiz-eyebrow">ID CARD · STARTUP SIMULATOR</p>
+      <h1 class="quiz-title">開業模擬</h1>
+      <p id="joinError" class="quiz-error" role="alert" hidden></p>
     </header>
 
-    <!-- 暱稱 -->
     <section id="joinForm" class="quiz-panel" aria-labelledby="joinHeading">
-      <h2 id="joinHeading" class="quiz-panel__heading">輸入暱稱</h2>
-      <p class="quiz-hint">不用註冊，名字只會顯示在這場活動的排行榜上。</p>
-      <label class="quiz-field">
-        <span class="quiz-label">暱稱</span>
-        <input id="joinNickname" class="quiz-input" type="text" maxlength="12" autocomplete="nickname" placeholder="例如：小美" />
-      </label>
-      <button id="joinBtn" class="quiz-btn quiz-btn--primary quiz-btn--wide" type="button">加入</button>
-      <p id="joinError" class="quiz-error" role="alert" hidden></p>
+      <h2 id="joinHeading" class="quiz-panel__heading">輸入你的名字</h2>
+      <p class="quiz-hint">輸入了就可以開始。手機只會出現選項，故事內容請看大螢幕。</p>
+      <form id="joinFormEl" class="quiz-form">
+        <label class="quiz-label" for="joinNickname">你的名字</label>
+        <input id="joinNickname" class="quiz-input" name="nickname" type="text" maxlength="24" autocomplete="nickname" placeholder="例如：小明" />
+        <button id="joinBtn" class="quiz-btn quiz-btn--primary" type="submit">加入</button>
+      </form>
+      <p id="joinFormHint" class="quiz-hint">請從大螢幕的 QR code 加入。</p>
     </section>
 
-    <!-- 等待 -->
-    <section id="joinWait" class="quiz-panel" hidden>
-      <h2 class="quiz-panel__heading">已加入，等主持人開始</h2>
-      <p id="joinWaitText" class="quiz-hint">畫面會自動更新，不用重新整理。</p>
-      <p id="joinScore" class="quiz-score">目前得分：<strong>0</strong></p>
+    <section id="joinWait" class="quiz-panel" hidden aria-labelledby="waitHeading">
+      <h2 id="waitHeading" class="quiz-panel__heading">等候開始</h2>
+      <p id="joinWaitText" class="quiz-question">等候大螢幕開始這一輪。</p>
+      <p id="joinWaitRole" class="quiz-hint"></p>
     </section>
 
-    <!-- 作答 -->
-    <section id="joinQuestion" class="quiz-panel" hidden aria-labelledby="joinQuestionMeta">
-      <p id="joinQuestionMeta" class="quiz-meta">第 1 / 5 題</p>
-      <div class="quiz-timer" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <div id="joinTimerBar" class="quiz-timer__fill"></div>
+    <section id="joinPlay" class="quiz-panel" hidden aria-labelledby="playHeading">
+      <p id="joinMeta" class="quiz-meta"></p>
+      <h2 id="playHeading" class="quiz-question">請看大螢幕</h2>
+      <p id="joinRole" class="quiz-hint"></p>
+      <div id="joinTimer" class="quiz-timer" role="progressbar" aria-label="作答剩餘時間" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+        <span id="joinTimerBar" class="quiz-timer__fill"></span>
       </div>
-      <p id="joinTimerText" class="quiz-timer__text">—</p>
-      <div id="joinOptions" class="quiz-options quiz-options--buttons" role="group" aria-label="選項">
-        <button id="joinOption0" class="quiz-option quiz-option--button" type="button" data-choice="0"><span class="quiz-option__letter">A</span><span class="quiz-option__label"></span></button>
-        <button id="joinOption1" class="quiz-option quiz-option--button" type="button" data-choice="1"><span class="quiz-option__letter">B</span><span class="quiz-option__label"></span></button>
-        <button id="joinOption2" class="quiz-option quiz-option--button" type="button" data-choice="2"><span class="quiz-option__letter">C</span><span class="quiz-option__label"></span></button>
-        <button id="joinOption3" class="quiz-option quiz-option--button" type="button" data-choice="3"><span class="quiz-option__letter">D</span><span class="quiz-option__label"></span></button>
-      </div>
-      <p id="joinFeedback" class="quiz-feedback" hidden></p>
-      <p id="joinScoreNow" class="quiz-score">目前得分：<strong>0</strong></p>
+      <ol id="joinOptions" class="quiz-options" aria-label="選項">
+        <li><button id="joinOption0" class="quiz-option quiz-option--button" type="button"><span class="quiz-option__letter">A</span><span class="quiz-option__label"></span></button></li>
+        <li><button id="joinOption1" class="quiz-option quiz-option--button" type="button"><span class="quiz-option__letter">B</span><span class="quiz-option__label"></span></button></li>
+        <li><button id="joinOption2" class="quiz-option quiz-option--button" type="button"><span class="quiz-option__letter">C</span><span class="quiz-option__label"></span></button></li>
+        <li><button id="joinOption3" class="quiz-option quiz-option--button" type="button"><span class="quiz-option__letter">D</span><span class="quiz-option__label"></span></button></li>
+        <li><button id="joinOption4" class="quiz-option quiz-option--button" type="button"><span class="quiz-option__letter">E</span><span class="quiz-option__label"></span></button></li>
+        <li><button id="joinOption5" class="quiz-option quiz-option--button" type="button"><span class="quiz-option__letter">F</span><span class="quiz-option__label"></span></button></li>
+      </ol>
+      <p id="joinAnswered" class="quiz-count" role="status" aria-live="polite"></p>
     </section>
 
-    <!-- 結束 -->
     <section id="joinDone" class="quiz-panel" hidden aria-labelledby="doneHeading">
-      <h2 id="doneHeading" class="quiz-panel__heading">結束了，謝謝參加</h2>
-      <p id="joinFinalScore" class="quiz-score quiz-score--big">總分：<strong>0</strong></p>
-      <p id="joinFinalCorrect" class="quiz-hint"></p>
-      <p id="joinFinalRank" class="quiz-hint"></p>
+      <h2 id="doneHeading" class="quiz-panel__heading">這一輪結束了</h2>
+      <div id="joinReport"></div>
     </section>
-
-    <p id="joinStatus" class="quiz-error" role="alert" hidden></p>
   </main>
 
   <script src="vendor/supabase.js"></script>

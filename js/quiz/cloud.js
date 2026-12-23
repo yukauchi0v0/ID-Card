@@ -1,5 +1,5 @@
 /**
- * 即時問答的 Supabase 讀寫。
+ * 開業模擬（沿用即時問答資料表）的 Supabase 讀寫。
  *
  * 全部使用 publishable key 匿名存取匿名（對應 supabase/migrations/20261222_live_quiz.sql）。
  * 每次寫入都 return 錯誤，讓畫面決定要不要提示，不在這裡 throw。
@@ -21,7 +21,7 @@ export async function createSession(title) {
     const id = makeCode("LQ");
     const { error } = await client
       .from(TABLES.sessions)
-      .insert({ id, title: title || "ID CARD 即時問答", status: "lobby", q_index: -1 });
+      .insert({ id, title: title || "ID CARD 開業模擬", status: "lobby", q_index: -1 });
     if (!error) return { data: { id }, error: null };
     // 撞代碼就再產一次
     if (!String(error.message || "").includes("duplicate")) return { data: null, error };
@@ -100,6 +100,18 @@ export async function fetchAnswers(sessionId, qIndex) {
     .select("*")
     .eq("session_id", sessionId)
     .eq("q_index", qIndex);
+  return { data: data || [], error };
+}
+
+/** 讀一整場的所有答案（開業模擬用：分支要一次看到所有選擇）。 */
+export async function fetchAllAnswers(sessionId) {
+  const client = getClient();
+  if (!client) return { data: [], error: new Error("Supabase 未設定") };
+  const { data, error } = await client
+    .from(TABLES.answers)
+    .select("*")
+    .eq("session_id", sessionId)
+    .order("q_index", { ascending: true });
   return { data: data || [], error };
 }
 

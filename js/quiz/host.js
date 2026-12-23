@@ -1,525 +1,742 @@
 /**
- * 大螢幕（quiz-host.html）：選擇活動 → 等候加入（QR、代碼、加入人數與名單）→
- * 開始活動（出題、讀條、票數）→ 公布答案 → 下一題 → 結束與排行榜。
+ * 開業模擬・大螢幕
  *
- * 資料會寫進 Supabase（quiz_sessions / quiz_players / quiz_answers），大螢幕與手機透過即時推送同步。
+ * 一輪只有最早加入的玩家能操作；大螢幕負責顯示故事、選項與最後的媒合結果。
+ * 每一次狀態變更都只更新 quiz_sessions；手機與大螢幕都即時訂閱同一場。
  */
-import { QUESTIONS, normalizeStatus, rankPlayers, remainingMs } from "./state.js";
 import {
-  isConfigured,
   createSession,
-  listRecentSessions,
   fetchSession,
+  listRecentSessions,
   updateSession,
   fetchPlayers,
-  fetchAnswers,
+  fetchAllAnswers,
+  submitAnswer,
   subscribe
 } from "./cloud.js";
-import { renderQrSvg } from "./qr.js";
+import { activePlayer } from "./players.js";
+import { buildGame, finalProfile, optionLabel, optionDetail } from "../game/engine.js";
+import { renderFinalReport } from "../game/report.js";
 
+const DEFAULT_TITLE = "ID CARD 開業模擬";
+const ANSWER_MS = 30000;
+const INFO_MS = 8000;
+const REVEAL_MS = 3000;
+const TIMER_TICK_MS = 100;
 const $ = (id) => document.getElementById(id);
-const SESSION_KEY = "idc.quiz.hostSession";
-const STATUS_LABEL = { lobby: "等候中", question: "進行中", reveal: "公布答案", ended: "已結束" };
 
 const els = {
-  app: $("hostApp"),
   title: $("hostTitle"),
-  session: $("hostSession"),
+  sessionCode: $("hostSession"),
   home: $("hostHome"),
-  homeEmpty: $("hostHomeEmpty"),
-  lobby: $("hostLobby"),
-  stage: $("hostStage"),
-  board: $("hostBoard"),
-  end: $("hostEnd"),
   hint: $("hostHint"),
+  sessionList: $("hostSessionList"),
+  homeEmpty: $("hostHomeEmpty"),
   createBtn: $("hostCreateBtn"),
   reuseBtn: $("hostReuseBtn"),
+  lobby: $("hostLobby"),
   qr: $("hostQr"),
   code: $("hostCode"),
   joinUrl: $("hostJoinUrl"),
   playerCount: $("hostPlayerCount"),
-  joinNotice: $("hostJoinNotice"),
+  notice: $("hostJoinNotice"),
   roster: $("hostRoster"),
   startBtn: $("hostStartBtn"),
-  sessionList: $("hostSessionList"),
-  meta: $("hostQuestionMeta"),
-  question: $("stageHeading"),
+  stage: $("hostStage"),
+  questionMeta: $("hostQuestionMeta"),
+  playerBadge: $("hostPlayerBadge"),
+  stepper: $("hostStepper"),
+  stageHeading: $("stageHeading"),
+  narrative: $("hostNarrative"),
+  identity: $("hostIdentity"),
+  identityName: $("hostIdentityName"),
+  identityDesc: $("hostIdentityDesc"),
+  timer: $("hostTimer"),
   timerBar: $("hostTimerBar"),
   timerText: $("hostTimerText"),
-  answered: $("hostAnsweredCount"),
-  joined: $("hostJoinedCount"),
-  nextBtn: $("hostNextBtn"),
-  revealBtn: $("hostRevealBtn"),
+  options: $("hostOptions"),
+  optionEls: [0, 1, 2, 3, 4, 5].map((index) => $(`hostOption${index}`)),
+  answered: $("hostAnswered"),
   endBtn: $("hostEndBtn"),
-  leaderboard: $("hostLeaderboard"),
-  endBoard: $("hostEndBoard"),
-  endSummary: $("hostEndSummary"),
+  end: $("hostEnd"),
+  report: $("hostReport"),
   againBtn: $("hostAgainBtn"),
-  error: $("hostError"),
-  options: [0, 1, 2, 3].map((i) => ({
-    root: $(`hostOption${i}`),
-    label: $(`hostOption${i}`).querySelector(".quiz-option__label"),
-    votes: $(`hostOption${i}`).querySelector(".quiz-option__votes")
-  }))
+  error: $("hostError")
 };
 
-let state = {
-  sessionId: null,
-  status: null, // null = 在首頁選擇活動
-  qIndex: -1,
-  startedAt: null,
-  durationMs: 15000,
-  offsetMs: 0,
+const state = {
+  session: null,
+  sessions: [],
   players: [],
   answers: [],
-  seenPlayers: new Set(),
-  unsub: null,
-  tick: null
+  active: null,
+  game: null,
+  step: null,
+  busy: false,
+  unsubscribe: null,
+  refreshTimer: null,
+  qrUrl: "",
+  timerId: null,
+  autoBusy: false,
+  revealKey: ""
 };
 
-const TICK_MS = 250;
-const NOTICE_MS = 3200;
-
-function setHidden(node, hidden) {
-  node.hidden = Boolean(hidden);
-}
-
-function showError(message) {
+function setError(message) {
+  if (!els.error) return;
   els.error.textContent = message || "";
   els.error.hidden = !message;
 }
 
-// ---- 畫面切換 ---------------------------------------------------------------
-function renderPanels() {
-  const s = state.status;
-  const inSession = Boolean(state.sessionId) && s !== null;
-  setHidden(els.home, inSession);
-  setHidden(els.lobby, !inSession || s !== "lobby");
-  setHidden(els.stage, s !== "question" && s !== "reveal");
-  setHidden(els.board, s !== "reveal");
-  setHidden(els.end, s !== "ended");
-  setHidden(els.session, !inSession);
-  // 作答中才需要「公布答案」；時間到時大螢幕會自動公布
-  els.revealBtn.hidden = s !== "question";
+function statusLabel(status) {
+  if (status === "lobby") return "等候中";
+  if (status === "question") return "進行中";
+  if (status === "ended") return "已結束";
+  return status || "";
 }
 
-function joinUrlFor(sessionId) {
-  const base = new URL("quiz-join.html", location.href).href;
-  return `${base}?session=${encodeURIComponent(sessionId)}`;
+function joinUrl(sessionId) {
+  const url = new URL("quiz-join.html", window.location.href);
+  url.searchParams.set("s", sessionId);
+  return url.toString();
 }
 
-function renderSessionInfo() {
-  if (!state.sessionId) return;
-  els.session.textContent = `活動代碼 ${state.sessionId}`;
-  els.session.hidden = false;
-  els.code.textContent = state.sessionId;
-  const url = joinUrlFor(state.sessionId);
-  els.joinUrl.textContent = url;
-  const svg = renderQrSvg(url);
-  if (svg) els.qr.innerHTML = svg;
-  els.qr.hidden = !svg;
+function rememberUrl(sessionId) {
+  if (!window.history || !window.history.replaceState) return;
+  const url = new URL(window.location.href);
+  if (sessionId) url.searchParams.set("s", sessionId);
+  else url.searchParams.delete("s");
+  window.history.replaceState(null, "", url.toString());
 }
 
-function renderPlayerCount() {
-  els.playerCount.textContent = String(state.players.length);
-  els.joined.textContent = String(state.players.length);
+function syncControls() {
+  els.createBtn.disabled = state.busy;
+  els.reuseBtn.disabled = state.busy || !state.sessions.length;
+  els.startBtn.disabled =
+    state.busy || !state.session || state.session.status !== "lobby" || !state.active;
+
+  els.endBtn.disabled = state.busy;
+  els.againBtn.disabled = state.busy;
 }
 
-/** 等候畫面的名單：照加入順序列出名字。 */
-function renderRoster() {
-  els.roster.replaceChildren();
-  const joined = [...state.players].sort((a, b) =>
-    String(a.joined_at || "").localeCompare(String(b.joined_at || ""))
-  );
-  for (const player of joined) {
-    const li = document.createElement("li");
-    li.className = "quiz-roster-item";
-    li.textContent = player.nickname || "玩家";
-    els.roster.append(li);
+function teardown() {
+  if (state.unsubscribe) {
+    state.unsubscribe();
+    state.unsubscribe = null;
   }
-  els.roster.hidden = joined.length === 0;
-}
-
-/** 有新的人加入時，在名單上方彈出「○○ 加入了」。 */
-function announceNewPlayers(players) {
-  const fresh = players.filter((p) => !state.seenPlayers.has(p.id));
-  for (const p of players) state.seenPlayers.add(p.id);
-  if (!fresh.length) return;
-  const names = fresh.map((p) => p.nickname || "玩家");
-  els.joinNotice.textContent = `${names.join("、")} 加入了！`;
-  els.joinNotice.hidden = false;
-  els.joinNotice.classList.remove("quiz-join-notice--pop");
-  // 重新觸發彈出動畫
-  void els.joinNotice.offsetWidth;
-  els.joinNotice.classList.add("quiz-join-notice--pop");
-  if (state.noticeTimer) clearTimeout(state.noticeTimer);
-  state.noticeTimer = setTimeout(() => {
-    els.joinNotice.hidden = true;
-  }, NOTICE_MS);
-}
-
-// ---- 題目與票數 -------------------------------------------------------------
-function currentQuestion() {
-  if (state.qIndex < 0 || state.qIndex >= QUESTIONS.length) return null;
-  return QUESTIONS[state.qIndex];
-}
-
-function renderQuestion() {
-  const question = currentQuestion();
-  if (!question) {
-    els.meta.textContent = "";
-    els.question.textContent = state.status === "reveal" ? "答案公布了" : "準備開始";
-    return;
+  if (state.refreshTimer) {
+    clearTimeout(state.refreshTimer);
+    state.refreshTimer = null;
   }
-  els.meta.textContent = `第 ${state.qIndex + 1} / ${QUESTIONS.length} 題`;
-  els.question.textContent = question.text;
-  const counts = countByChoice(state.answers);
-  for (let i = 0; i < 4; i += 1) {
-    const opt = els.options[i];
-    opt.label.textContent = question.options[i] || "";
-    opt.votes.textContent = `${counts[i]} 票`;
-    opt.root.classList.toggle("quiz-option--correct", state.status === "reveal" && question.answer === i);
-    opt.root.classList.remove("quiz-option--wrong");
-  }
-  els.answered.textContent = String(state.answers.length);
+  clearTimer();
 }
 
-function countByChoice(answers) {
-  const counts = [0, 0, 0, 0];
-  for (const row of answers) {
-    if (row.choice >= 0 && row.choice < 4) counts[row.choice] += 1;
-  }
-  return counts;
-}
-
-function renderTimer() {
-  const question = currentQuestion();
-  if (!question || state.status !== "question") {
-    const revealPct = state.status === "reveal" ? 100 : 0;
-    els.timerBar.style.width = `${revealPct}%`;
-    els.timerBar.parentElement.setAttribute("aria-valuenow", String(revealPct));
-    els.timerText.textContent = state.status === "reveal" ? "時間到" : "—";
-    return;
-  }
-  const left = remainingMs(
-    { startedAt: state.startedAt, durationMs: state.durationMs },
-    Date.now(),
-    state.offsetMs
-  );
-  const pct = Math.max(0, Math.min(100, (left / state.durationMs) * 100));
-  els.timerBar.style.width = `${pct}%`;
-  els.timerBar.parentElement.setAttribute("aria-valuenow", String(Math.round(pct)));
-  els.timerText.textContent = `${Math.ceil(left / 1000)} 秒`;
-}
-
-function renderLeaderboard(targetEl = els.leaderboard) {
-  targetEl.replaceChildren();
-  const ranked = rankPlayers(state.players);
-  const top = ranked.slice(0, 10);
-  if (!top.length) {
-    const li = document.createElement("li");
-    li.textContent = "還沒有人加入";
-    targetEl.append(li);
-    return;
-  }
-  top.forEach((player, index) => {
-    const li = document.createElement("li");
-    const name = document.createElement("span");
-    const rank = document.createElement("span");
-    rank.className = "quiz-rank";
-    rank.textContent = `#${index + 1}`;
-    name.append(rank, document.createTextNode(player.nickname || "玩家"));
-    const points = document.createElement("span");
-    points.className = "quiz-points";
-    points.textContent = `${player.score || 0} 分（答對 ${player.correct_count || 0}）`;
-    li.append(name, points);
-    targetEl.append(li);
-  });
-}
-
-function renderAll() {
-  renderPanels();
-  renderPlayerCount();
-  renderRoster();
-  renderQuestion();
-  renderTimer();
-  renderLeaderboard();
-}
-
-// ---- 同步 -------------------------------------------------------------------
-async function refreshData() {
-  if (!state.sessionId) return;
-  const [sessionRes, playersRes] = await Promise.all([
-    fetchSession(state.sessionId),
-    fetchPlayers(state.sessionId)
+async function fetchGameState(sessionId) {
+  const [playersResult, answersResult] = await Promise.all([
+    fetchPlayers(sessionId),
+    fetchAllAnswers(sessionId)
   ]);
-  if (!sessionRes.error && sessionRes.data) {
-    applySession(sessionRes.data);
-  }
-  if (!playersRes.error) {
-    state.players = playersRes.data;
-    // 第一次載入時只記錄已看到的人；之後才出現的算新加入，會彈出名字
-    if (state.loaded) announceNewPlayers(state.players);
-    else state.players.forEach((p) => state.seenPlayers.add(p.id));
-    state.loaded = true;
-  }
-  await refreshAnswers();
-  renderAll();
-}
+  if (playersResult.error) throw playersResult.error;
+  if (answersResult.error) throw answersResult.error;
 
-async function refreshAnswers() {
-  if (!state.sessionId || state.qIndex < 0) {
-    state.answers = [];
+  state.players = playersResult.data || [];
+  state.answers = answersResult.data || [];
+  state.active = activePlayer(state.players);
+
+  if (!state.active) {
+    state.game = null;
     return;
   }
-  const res = await fetchAnswers(state.sessionId, state.qIndex);
-  if (!res.error) state.answers = res.data;
+
+  const ownAnswers = state.answers.filter((answer) => answer.player_id === state.active.id);
+  state.game = buildGame(sessionId, state.active.id, ownAnswers);
 }
 
-function applySession(row) {
-  state.status = normalizeStatus(row.status);
-  state.qIndex = typeof row.q_index === "number" ? row.q_index : -1;
-  state.startedAt = row.q_started_at || null;
-  state.durationMs = row.q_duration_ms || 15000;
-  if (state.status !== "question") {
-    // 不在作答中就停止讀條，避免過期時間造成反覆觸發
-    if (state.tick) {
-      clearInterval(state.tick);
-      state.tick = null;
-    }
-    return;
-  }
-  if (!state.tick) {
-    startTick();
-  }
+async function refreshCurrent() {
+  if (!state.session) return;
+  const id = state.session.id;
+  const { data, error } = await fetchSession(id);
+  if (error) throw error;
+  if (!data) throw new Error("找不到這個場次");
+  if (!state.session || state.session.id !== id) return;
+
+  state.session = data;
+  await fetchGameState(id);
+  render();
 }
 
-function startTick() {
-  if (state.tick) return;
-  state.tick = setInterval(async () => {
-    const question = currentQuestion();
-    if (!question || state.status !== "question") return;
-    renderTimer();
-    const left = remainingMs(
-      { startedAt: state.startedAt, durationMs: state.durationMs },
-      Date.now(),
-      state.offsetMs
-    );
-    if (left <= 0) {
-      // 時間到：只由主持人大螢幕公布答案，其他裝置收到即時推送後自動跟上。
-      // 先停掉讀條，等到 applySession 拿到新狀態（reveal）再決定要不要重開。
-      if (state.status === "question") {
-        if (state.tick) {
-          clearInterval(state.tick);
-          state.tick = null;
-        }
-        await goReveal();
-      }
-    }
-  }, TICK_MS);
-}
-
-/** 即時推送每次收到變更都會觸發，合併成一輪刷新，避免連續打 Supabase。 */
-let refreshQueued = false;
 function scheduleRefresh() {
-  if (refreshQueued) return;
-  refreshQueued = true;
-  setTimeout(async () => {
-    refreshQueued = false;
-    await refreshData();
-    renderAll();
-  }, 400);
+  if (state.refreshTimer) clearTimeout(state.refreshTimer);
+  state.refreshTimer = setTimeout(async () => {
+    state.refreshTimer = null;
+    try {
+      await refreshCurrent();
+    } catch (error) {
+      setError(error && error.message ? error.message : "讀取場次失敗");
+    }
+  }, 150);
 }
 
-// ---- 主持人動作 -------------------------------------------------------------
-function saveSessionId(sessionId) {
-  try {
-    localStorage.setItem(SESSION_KEY, sessionId);
-  } catch {
-    /* 忽略 */
+function stepDuration(step) {
+  return step && step.options && step.options.length ? ANSWER_MS : INFO_MS;
+}
+
+function clearTimer() {
+  if (state.timerId) {
+    clearTimeout(state.timerId);
+    state.timerId = null;
   }
 }
 
-function clearNotice() {
-  if (state.noticeTimer) clearTimeout(state.noticeTimer);
-  state.noticeTimer = null;
-  els.joinNotice.hidden = true;
-  els.joinNotice.textContent = "";
-}
+function timerInfo() {
+  const session = state.session;
+  const step = state.step;
+  if (!session || session.status !== "question" || !step) return null;
 
-/** 建立新活動（只建立，不會開始活動）。建立後停在等候畫面。 */
-async function createActivity() {
-  showError("");
-  if (!isConfigured()) {
-    showError("Supabase 尚未載入，請確認網路後重新整理。");
-    return;
-  }
-  const { data, error } = await createSession("ID CARD 即時問答");
-  if (error || !data) {
-    showError(`建立活動失敗：${error?.message || "未知錯誤"}`);
-    return;
-  }
-  saveSessionId(data.id);
-  await attachSession(data.id);
-}
-
-/** 接上一場活動，停留在它目前的狀態（lobby 就看到等候畫面）。 */
-async function attachSession(sessionId) {
-  showError("");
-  clearNotice();
-  state.sessionId = sessionId;
-  state.status = "lobby";
-  state.qIndex = -1;
-  state.players = [];
-  state.answers = [];
-  state.seenPlayers = new Set();
-  state.loaded = false;
-  renderSessionInfo();
-  if (state.unsub) state.unsub();
-  state.unsub = subscribe(sessionId, scheduleRefresh);
-  await refreshData();
-  renderAll();
-}
-
-/** 等候畫面按「開始活動」：切到第一題，手機就會跳出題目。 */
-async function startActivity() {
-  if (!state.sessionId) return;
-  await startNextQuestion();
-}
-
-async function startNextQuestion() {
-  if (!state.sessionId) return;
-  const nextIndex = state.qIndex + 1;
-  if (nextIndex >= QUESTIONS.length) {
-    await endActivity();
-    return;
-  }
-  const durationMs = QUESTIONS[nextIndex].durationMs || 15000;
-  showError("");
-  const { error } = await updateSession(state.sessionId, {
-    status: "question",
-    q_index: nextIndex,
-    q_started_at: new Date().toISOString(),
-    q_duration_ms: durationMs
-  });
-  if (error) {
-    showError(`切換題目失敗：${error.message}`);
-    return;
-  }
-  await refreshData();
-}
-
-async function goReveal() {
-  if (!state.sessionId || state.status !== "question") return;
-  const { error } = await updateSession(state.sessionId, { status: "reveal" });
-  if (error) {
-    showError(`公布答案失敗：${error.message}`);
-    return;
-  }
-  await refreshData();
-}
-
-async function endActivity() {
-  if (!state.sessionId) return;
-  const { error } = await updateSession(state.sessionId, { status: "ended" });
-  if (error) {
-    showError(`結束活動失敗：${error.message}`);
-    return;
-  }
-  await refreshData();
-  renderEndSummary();
-}
-
-function renderEndSummary() {
-  const ranked = rankPlayers(state.players);
-  els.endSummary.textContent = ranked.length
-    ? `共 ${ranked.length} 人參加，最高分 ${ranked[0].score || 0} 分。`
-    : "沒有人參加。";
-  renderLeaderboard(els.endBoard);
-  renderLeaderboard(els.leaderboard);
-}
-
-function loadSavedSession() {
-  try {
-    return localStorage.getItem(SESSION_KEY);
-  } catch {
+  const hasOptions = step.options.length > 0;
+  const hasAnswer = hasOptions && step.answer !== null;
+  if (hasAnswer && Number(session.q_duration_ms) !== REVEAL_MS) {
+    // 等 syncRevealPhase 把這一輪的計時切成 reveal 階段。
     return null;
   }
+
+  const total = Number(session.q_duration_ms) > 0
+    ? Number(session.q_duration_ms)
+    : stepDuration(step);
+  const parsed = Date.parse(session.q_started_at || "");
+  const startedAt = Number.isFinite(parsed) ? parsed : Date.now();
+  const remaining = Math.max(0, startedAt + total - Date.now());
+  const kind = hasAnswer ? "reveal" : hasOptions ? "answer" : "info";
+  return { total, remaining, kind };
 }
 
-/** 回到首頁：取消目前的場次，重新列出最近活動。 */
-async function showHome() {
-  if (state.unsub) {
-    state.unsub();
-    state.unsub = null;
+function renderTimer(info) {
+  if (!els.timer) return;
+  if (!info) {
+    els.timer.hidden = true;
+    if (els.timerText) els.timerText.hidden = true;
+    if (els.timerBar) els.timerBar.style.width = "0%";
+    return;
   }
-  if (state.tick) {
-    clearInterval(state.tick);
-    state.tick = null;
+
+  els.timer.hidden = false;
+  if (els.timerText) els.timerText.hidden = false;
+  const percentage = info.total > 0
+    ? Math.max(0, Math.min(100, (info.remaining / info.total) * 100))
+    : 0;
+  if (els.timerBar) els.timerBar.style.width = `${percentage}%`;
+  els.timer.setAttribute("aria-valuenow", String(Math.round(percentage)));
+  const seconds = Math.ceil(info.remaining / 1000);
+  if (els.timerText) {
+    els.timerText.textContent =
+      info.kind === "answer"
+        ? `作答時間：${seconds} 秒`
+        : info.kind === "reveal"
+          ? `答案已送出，${seconds} 秒後自動換題`
+          : `${seconds} 秒後自動換題`;
   }
-  clearNotice();
-  state.sessionId = null;
-  state.status = null;
-  state.qIndex = -1;
-  state.players = [];
-  state.answers = [];
-  state.seenPlayers = new Set();
-  state.loaded = false;
-  renderAll();
-  await renderRecentSessions();
 }
 
-async function renderRecentSessions() {
+function scheduleTimer() {
+  clearTimer();
+  const info = timerInfo();
+  renderTimer(info);
+  if (!info) return;
+
+  if (info.remaining <= 0) {
+    state.timerId = setTimeout(handleTimeout, 0);
+    return;
+  }
+  state.timerId = setTimeout(tickTimer, Math.min(TIMER_TICK_MS, info.remaining));
+}
+
+function tickTimer() {
+  state.timerId = null;
+  if (!state.session || state.session.status !== "question" || !state.step) return;
+  const info = timerInfo();
+  if (!info) {
+    renderTimer(null);
+    return;
+  }
+  renderTimer(info);
+  if (info.remaining <= 0) {
+    state.timerId = setTimeout(handleTimeout, 0);
+    return;
+  }
+  state.timerId = setTimeout(tickTimer, Math.min(TIMER_TICK_MS, info.remaining));
+}
+
+async function advanceStep() {
+  const step = state.step;
+  if (!step || !state.game) throw new Error("找不到目前的步驟");
+
+  const isLast = step.index === state.game.steps.length - 1;
+  if (isLast) {
+    if (!state.game.completed) throw new Error("這一輪還沒有完成");
+    const { error } = await updateSession(state.session.id, { status: "ended" });
+    if (error) throw error;
+    await refreshCurrent();
+    return;
+  }
+
+  const next = state.game.steps[step.index + 1];
+  if (!next) throw new Error("找不到下一步");
+  const { error } = await updateSession(state.session.id, {
+    status: "question",
+    q_index: step.index + 1,
+    q_started_at: new Date().toISOString(),
+    q_duration_ms: stepDuration(next)
+  });
+  if (error) throw error;
+  await refreshCurrent();
+}
+
+async function handleTimeout() {
+  state.timerId = null;
+  if (!state.session || state.session.status !== "question" || !state.step) return;
+  if (state.autoBusy) return;
+  if (state.busy) {
+    state.timerId = setTimeout(handleTimeout, TIMER_TICK_MS);
+    return;
+  }
+
+  state.autoBusy = true;
+  try {
+    const step = state.step;
+    if (step.options.length > 0 && step.answer === null) {
+      if (!state.active) throw new Error("目前沒有操作者");
+      const result = await submitAnswer(
+        state.session.id,
+        state.active.id,
+        step.index,
+        0,
+        Number(state.session.q_duration_ms) || ANSWER_MS,
+        { correct: false, points: 0 }
+      );
+      if (result.error && !String(result.error.message || "").includes("duplicate")) {
+        throw result.error;
+      }
+      await refreshCurrent();
+    } else {
+      await advanceStep();
+    }
+  } catch (error) {
+    setError(error && error.message ? error.message : "自動換題失敗");
+  } finally {
+    state.autoBusy = false;
+  }
+}
+
+async function syncRevealPhase(step) {
+  if (!state.session || !step) return;
+  if (!step.options.length || step.answer === null) return;
+  if (Number(state.session.q_duration_ms) === REVEAL_MS) return;
+
+  const key = `${state.session.id}:${step.index}`;
+  if (state.revealKey === key) return;
+  state.revealKey = key;
+
+  try {
+    const { error } = await updateSession(state.session.id, {
+      q_started_at: new Date().toISOString(),
+      q_duration_ms: REVEAL_MS
+    });
+    if (error) throw error;
+    await refreshCurrent();
+  } catch (error) {
+    state.revealKey = "";
+    setError(error && error.message ? error.message : "讀取作答結果失敗");
+  }
+}
+
+async function loadHome() {
+  const { data, error } = await listRecentSessions(8);
+  if (error) throw error;
+  state.sessions = data || [];
+}
+
+async function openSession(sessionId) {
+  teardown();
+  const { data, error } = await fetchSession(sessionId);
+  if (error) throw error;
+  if (!data) throw new Error("找不到這個場次");
+
+  state.session = data;
+  await fetchGameState(sessionId);
+  state.unsubscribe = subscribe(sessionId, scheduleRefresh);
+  rememberUrl(sessionId);
+  render();
+}
+
+async function withBusy(work) {
+  if (state.busy) return;
+  state.busy = true;
+  setError("");
+  syncControls();
+  try {
+    await work();
+  } catch (error) {
+    setError(error && error.message ? error.message : "操作失敗");
+  } finally {
+    state.busy = false;
+    render();
+  }
+}
+
+function renderQr(url) {
+  if (state.qrUrl === url) return;
+  state.qrUrl = url;
+  els.qr.replaceChildren();
+
+  if (typeof window.qrcode !== "function") {
+    els.notice.textContent = "QR code 產生失敗，請直接開右側網址。";
+    return;
+  }
+
+  const qr = window.qrcode(0, "M");
+  qr.addData(url);
+  qr.make();
+  const count = qr.getModuleCount();
+  const cell = 8;
+  const size = count * cell;
+  const rects = [];
+  for (let row = 0; row < count; row += 1) {
+    for (let col = 0; col < count; col += 1) {
+      if (qr.isDark(row, col)) {
+        rects.push(`<rect x="${col * cell}" y="${row * cell}" width="${cell}" height="${cell}"/>`);
+      }
+    }
+  }
+  els.qr.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="320" height="320" role="img" aria-label="加入場次的 QR code"><rect width="${size}" height="${size}" fill="#ffffff"/><g fill="#101418">${rects.join("")}</g></svg>`;
+}
+
+function renderHome() {
+  state.step = null;
+  state.game = null;
+  state.session = null;
+  state.qrUrl = "";
+  clearTimer();
+  renderTimer(null);
+  rememberUrl(null);
+
+  els.title.textContent = DEFAULT_TITLE;
+  els.sessionCode.hidden = true;
+  els.home.hidden = false;
+  els.lobby.hidden = true;
+  els.stage.hidden = true;
+  els.end.hidden = true;
+  els.homeEmpty.hidden = state.sessions.length > 0;
+
   els.sessionList.replaceChildren();
-  const { data } = await listRecentSessions(6);
-  for (const row of data) {
+  for (const session of state.sessions) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "quiz-session-item";
-    const label = document.createElement("span");
-    label.textContent = `${row.id} · ${STATUS_LABEL[row.status] || row.status} · ${new Date(
-      row.created_at
-    ).toLocaleString()}`;
-    const go = document.createElement("span");
-    go.textContent = "進入";
-    button.append(label, go);
+
+    const title = document.createElement("span");
+    title.textContent = session.title || DEFAULT_TITLE;
+    const meta = document.createElement("span");
+    meta.textContent = `${session.id} · ${statusLabel(session.status)}`;
+    button.append(title, meta);
     button.addEventListener("click", () => {
-      attachSession(row.id);
+      withBusy(() => openSession(session.id));
     });
     els.sessionList.append(button);
   }
-  els.homeEmpty.hidden = data.length > 0;
+
+  syncControls();
 }
 
-// ---- 事件 -------------------------------------------------------------------
-els.createBtn.addEventListener("click", createActivity);
-els.startBtn.addEventListener("click", startActivity);
-els.reuseBtn.addEventListener("click", () => {
-  const id = loadSavedSession();
-  if (id) {
-    attachSession(id);
-  } else {
-    showError("目前沒有可沿用的活動，先按「建立新活動」。");
-  }
-});
-els.nextBtn.addEventListener("click", startNextQuestion);
-els.revealBtn.addEventListener("click", goReveal);
-els.endBtn.addEventListener("click", endActivity);
-els.againBtn.addEventListener("click", () => {
-  createActivity();
-});
+function renderRoster() {
+  els.roster.replaceChildren();
+  const sorted = [...state.players].sort((a, b) => {
+    const byTime = String(a.joined_at || "").localeCompare(String(b.joined_at || ""));
+    if (byTime !== 0) return byTime;
+    return String(a.id || "").localeCompare(String(b.id || ""));
+  });
 
-// 開啟頁面時停在首頁（選擇活動），不自動接回上一場；
-// 想繼續上一場就按「沿用上一場」或從活動清單點選。
-async function init() {
-  if (!isConfigured()) {
-    showError("Supabase 尚未載入，請確認網路後重新整理。");
-    renderPanels();
+  for (const player of sorted) {
+    const item = document.createElement("li");
+    item.className = "quiz-roster-item";
+    const role = state.active && player.id === state.active.id ? "（操作者）" : "（觀眾）";
+    item.textContent = `${player.nickname || "玩家"}${role}`;
+    els.roster.append(item);
+  }
+}
+
+function renderLobby() {
+  const session = state.session;
+  const url = joinUrl(session.id);
+  els.code.textContent = session.id;
+  els.joinUrl.textContent = url;
+  els.playerCount.textContent = String(state.players.length);
+  renderQr(url);
+  renderRoster();
+
+  if (!state.players.length) {
+    els.notice.textContent = "等候玩家加入";
+  } else if (state.active) {
+    els.notice.textContent =
+      state.players.length === 1
+        ? `已加入：${state.active.nickname || "玩家"}`
+        : `本輪由 ${state.active.nickname || "玩家"} 操作，其他人可以一起看大螢幕`;
+  } else {
+    els.notice.textContent = "";
+  }
+}
+
+function renderStepper(step) {
+  const items = [
+    { id: 0, name: "開業準備", startIndex: 0, endIndex: 2 },
+    ...(state.game ? state.game.stages : [])
+  ];
+  els.stepper.replaceChildren();
+
+  for (const item of items) {
+    const element = document.createElement("li");
+    element.className = "game-stepper__item";
+    element.textContent = item.name;
+
+    if (step.stage === item.id) {
+      element.classList.add("is-current");
+      element.setAttribute("aria-current", "step");
+    } else if (step.index > item.endIndex) {
+      element.classList.add("is-done");
+    }
+    els.stepper.append(element);
+  }
+}
+
+function renderOptions(step) {
+  const options = step.options || [];
+  els.options.hidden = options.length === 0;
+  els.options.dataset.count = String(options.length);
+
+  for (let index = 0; index < els.optionEls.length; index += 1) {
+    const li = els.optionEls[index];
+    const option = options[index];
+    li.classList.remove(
+      "quiz-option--a",
+      "quiz-option--b",
+      "quiz-option--c",
+      "quiz-option--d",
+      "quiz-option--e",
+      "quiz-option--f",
+      "is-chosen",
+      "is-dimmed"
+    );
+
+    if (!option) {
+      li.hidden = true;
+      continue;
+    }
+
+    li.hidden = false;
+    li.classList.add(`quiz-option--${String.fromCharCode(97 + index)}`);
+    li.querySelector(".quiz-option__label").textContent = optionLabel(step, option);
+    const hint = optionDetail(step, option);
+    const hintEl = li.querySelector(".quiz-option__hint");
+    hintEl.textContent = hint;
+    hintEl.hidden = !hint;
+
+    if (step.answer === index) li.classList.add("is-chosen");
+    else if (step.answer !== null) li.classList.add("is-dimmed");
+
+    li.querySelector(".quiz-option__votes").textContent =
+      step.answer === index ? "玩家選擇" : "";
+  }
+}
+
+function renderStage() {
+  const steps = state.game ? state.game.steps : [];
+  const step = steps[Number(state.session.q_index)];
+  state.step = step || null;
+
+  if (!step) {
+    state.step = null;
+    els.questionMeta.textContent = "";
+    els.playerBadge.textContent = "";
+    els.stageHeading.textContent = "找不到這一步";
+    els.narrative.hidden = true;
+    els.identity.hidden = true;
+    els.options.hidden = true;
+    els.answered.textContent = "";
+    els.stepper.replaceChildren();
+    clearTimer();
+    renderTimer(null);
+    setError("找不到目前的步驟，請重新建立場次。");
+    syncControls();
     return;
   }
-  renderPanels();
-  await renderRecentSessions();
+
+  setError("");
+  els.questionMeta.textContent = [
+    step.kicker || "",
+    `第 ${step.index + 1}／${steps.length} 步`
+  ]
+    .filter(Boolean)
+    .join("　·　");
+  els.playerBadge.textContent = state.active
+    ? `操作者：${state.active.nickname || "玩家"}`
+    : "";
+
+  renderStepper(step);
+  els.stageHeading.textContent = step.title || "";
+  els.narrative.textContent = step.narrative || "";
+  els.narrative.hidden = !step.narrative;
+
+  const hasIdentity = step.kind === "identity" && step.identity;
+  els.identity.hidden = !hasIdentity;
+  if (hasIdentity) {
+    els.identityName.textContent = step.identity.name || "";
+    els.identityDesc.textContent = step.identity.description || "";
+  }
+
+  renderOptions(step);
+
+  if (!step.options.length) {
+    els.answered.textContent =
+      step.kind === "identity" ? "初始身分已抽出，請看大螢幕。" : "";
+  } else if (step.answer === null) {
+    els.answered.textContent = "玩家還沒選擇";
+  } else {
+    els.answered.textContent = `玩家已選擇 ${String.fromCharCode(65 + step.answer)}`;
+  }
+
+  if (step.options.length > 0 && step.answer !== null) {
+    void syncRevealPhase(step);
+  }
+  syncControls();
+  scheduleTimer();
 }
 
-renderAll();
+function renderEnd() {
+  const active = state.active;
+  if (active) {
+    const ownAnswers = state.answers.filter((answer) => answer.player_id === active.id);
+    const profile = finalProfile(
+      state.session.id,
+      active.id,
+      ownAnswers,
+      active.nickname || ""
+    );
+    renderFinalReport(els.report, profile);
+  } else {
+    renderFinalReport(els.report, null);
+  }
+  syncControls();
+}
+
+function render() {
+  if (!state.session) {
+    renderHome();
+    return;
+  }
+
+  const session = state.session;
+  els.title.textContent = session.title || DEFAULT_TITLE;
+  els.sessionCode.textContent = `場次代碼：${session.id}`;
+  els.sessionCode.hidden = false;
+  els.home.hidden = true;
+
+  const status = session.status || "lobby";
+  if (status !== "question") {
+    state.step = null;
+    clearTimer();
+    renderTimer(null);
+  }
+
+  els.lobby.hidden = status !== "lobby";
+  els.stage.hidden = status !== "question";
+  els.end.hidden = status !== "ended";
+
+  if (status === "lobby") renderLobby();
+  else if (status === "question") renderStage();
+  else if (status === "ended") renderEnd();
+  else {
+    els.stage.hidden = false;
+    renderStage();
+  }
+  syncControls();
+}
+
+function bindEvents() {
+  els.createBtn.addEventListener("click", () => {
+    withBusy(async () => {
+      const { data, error } = await createSession(DEFAULT_TITLE);
+      if (error) throw error;
+      await openSession(data.id);
+    });
+  });
+
+  els.reuseBtn.addEventListener("click", () => {
+    withBusy(async () => {
+      const last = state.sessions[0];
+      if (!last) return;
+      if (last.status !== "ended") {
+        await openSession(last.id);
+        return;
+      }
+      const { data, error } = await createSession(last.title || DEFAULT_TITLE);
+      if (error) throw error;
+      await openSession(data.id);
+    });
+  });
+
+  els.startBtn.addEventListener("click", () => {
+    withBusy(async () => {
+      if (!state.active) throw new Error("目前沒有玩家加入");
+      const first = state.game && state.game.steps[0];
+      state.revealKey = "";
+      const { error } = await updateSession(state.session.id, {
+        status: "question",
+        q_index: 0,
+        q_started_at: new Date().toISOString(),
+        q_duration_ms: stepDuration(first)
+      });
+      if (error) throw error;
+      await refreshCurrent();
+    });
+  });
+
+  els.endBtn.addEventListener("click", () => {
+    if (state.busy) return;
+    const confirmed =
+      typeof window.confirm !== "function" || window.confirm("要結束這一輪嗎？");
+    if (!confirmed) return;
+    withBusy(async () => {
+      const { error } = await updateSession(state.session.id, { status: "ended" });
+      if (error) throw error;
+      await refreshCurrent();
+    });
+  });
+
+  els.againBtn.addEventListener("click", () => {
+    withBusy(async () => {
+      const title = (state.session && state.session.title) || DEFAULT_TITLE;
+      const { data, error } = await createSession(title);
+      if (error) throw error;
+      await openSession(data.id);
+    });
+  });
+}
+
+async function init() {
+  bindEvents();
+  const saved = new URLSearchParams(window.location.search).get("s");
+  renderHome();
+
+  if (saved) {
+    withBusy(async () => {
+      try {
+        await openSession(saved);
+      } catch (error) {
+        await loadHome();
+        throw error;
+      }
+    });
+  } else {
+    withBusy(loadHome);
+  }
+}
+
 init();
