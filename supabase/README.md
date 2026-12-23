@@ -3,6 +3,8 @@
 這個資料夾放的是「雲端存檔」需要的資料庫結構。製作端本身不需要後端也能用；
 但要讓名片跨裝置保存、給對方一個短網址，就需要一個 Supabase 專案。
 
+> **2026-12 現況**：這份文件只涵蓋最初的雲端存檔。完整 migrations 清單（含 `quiz_*`、即時推送、`experience_events`）與目前登入方式（**email + 密碼為主，magic link 備援**）請看根目錄 `README.md` 的〈Supabase 與資料表〉。下面第 3 節的 magic link 流程是備援方式，不是唯一登入方式。
+
 ## 1. 建專案
 
 1. 到 [supabase.com](https://supabase.com) 建一個免費專案。
