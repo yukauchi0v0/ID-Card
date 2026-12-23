@@ -15,6 +15,8 @@ NFC 名片 × WebAR 專題，內含兩個網站：
 | **主網頁**（形象首頁） | [https://yukauchi0v0.github.io/new-project-idcard/主網頁/index.html](https://yukauchi0v0.github.io/new-project-idcard/%E4%B8%BB%E7%B6%B2%E9%A0%81/index.html) |
 | 製作端入口（首頁） | https://yukauchi0v0.github.io/new-project-idcard/ |
 | 觀看端（掃 QR 後的頁面） | `https://yukauchi0v0.github.io/new-project-idcard/viewer.html?card=<8 碼代碼>` |
+| **開業模擬・大螢幕**（主持人） | https://yukauchi0v0.github.io/new-project-idcard/quiz-host.html |
+| 開業模擬・手機 | 由大螢幕 QR code 加入（`quiz-join.html?s=<場次代碼>`） |
 
 > 主網頁的資料夾名是中文，網址會顯示成 `%E4%B8%BB%E7%B6%B2%E9%A0%81`；上表第二列的連結可直接點。
 
