@@ -42,6 +42,32 @@
   .mk-done{margin-top:1em;font-size:clamp(14px,1.6vw,26px);font-weight:900;color:#d9486f;min-height:1.4em}
   body.making .brand,body.making .stats{opacity:0;transition:opacity .4s}
   .brand,.stats{transition:opacity .4s}
+  .mk-stages,.mk-event,.mk-tags{display:none}
+  .maker.route .mk-name{font-size:clamp(26px,3.2vw,56px);margin:.25em 0 .4em}
+  .maker.route .mk-steps{grid-template-columns:repeat(3,1fr);gap:.45em;font-size:clamp(11px,1.05vw,17px)}
+  .maker.route .mk-steps li{padding:.45em .6em}
+  .maker.route .mk-stages{display:flex;list-style:none;gap:.35em;margin:.8em 0 .5em;font-size:clamp(10px,.9vw,14px);font-weight:700}
+  .mk-stages li{flex:1;text-align:center;padding:.35em .2em;border-radius:999px;background:rgba(29,32,51,.08);color:rgba(29,32,51,.45);transition:all .4s}
+  .mk-stages li.done{background:rgba(29,32,51,.18);color:rgba(29,32,51,.75)}
+  .mk-stages li.now{background:var(--ink);color:#fff}
+  .maker.route .mk-event{display:block;background:#fff8ea;border:2px solid var(--ink);border-radius:16px;padding:.7em .9em;font-size:clamp(12px,1.2vw,19px);opacity:0;transform:translateY(8px)}
+  .mk-event.on{animation:evIn .5s cubic-bezier(.2,.9,.3,1) forwards}
+  @keyframes evIn{to{opacity:1;transform:none}}
+  .mk-event .t{font-size:.75em;opacity:.65;font-weight:700}
+  .mk-event .p{font-size:1.25em;font-weight:900;margin:.15em 0 .35em}
+  .mk-event .tg{display:flex;gap:.35em;flex-wrap:wrap}
+  .mk-event .tg span{color:#fff;font-weight:800;font-size:.78em;padding:.15em .6em;border-radius:999px}
+  .mk-event .n{margin-top:.4em;font-weight:800;color:#d9486f;font-size:.85em;min-height:1em}
+  .maker.route .mk-tags{display:grid;grid-template-columns:1fr 1fr;gap:.3em 1em;list-style:none;margin-top:.8em;font-size:clamp(11px,1vw,16px)}
+  .mk-tags li{display:grid;grid-template-columns:2.6em 1fr 1.6em;align-items:center;gap:.4em;font-weight:800}
+  .mk-tags li i{height:.7em;border-radius:999px;background:rgba(29,32,51,.1);overflow:hidden}
+  .mk-tags li em{display:block;height:100%;width:0;background:var(--c);border-radius:999px;transition:width .6s cubic-bezier(.2,.9,.3,1)}
+  .mk-tags li b{text-align:right}
+  .mk-tags li.bump b{animation:bump .6s}
+  @keyframes bump{40%{transform:scale(1.5);color:var(--c)}}
+  .maker.route .mk-done{margin-top:.6em}
+  .mk-why{list-style:none;font-size:clamp(11px,1.05vw,17px);font-weight:700;display:grid;gap:.3em}
+  .mk-why li{background:#fff8ea;border-left:5px solid #d9486f;padding:.35em .6em;border-radius:8px}
   @media (max-aspect-ratio:1/1){.maker{top:5vh;transform:none;width:auto;right:4vw}.maker.on{transform:none}.mk-steps{grid-template-columns:repeat(3,1fr);gap:.5em}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -55,14 +81,18 @@
   <div class="mk-boss" id="mkBoss"></div>
   <div class="mk-name" id="mkName"></div>
   <ol class="mk-steps" id="mkSteps"></ol>
+  <ol class="mk-stages" id="mkStages"></ol>
+  <div class="mk-event" id="mkEvent"><div class="t" id="mkEvTitle"></div><div class="p" id="mkEvPick"></div><div class="tg" id="mkEvTags"></div><div class="n" id="mkEvNote"></div></div>
+  <ul class="mk-tags" id="mkTags"></ul>
   <div class="mk-done" id="mkDone"></div>
+  <ul class="mk-why" id="mkWhy"></ul>
 </div>
 <div class="hud stats">
   <div class="stat"><div class="k">今日開業</div><div class="v" id="sCount">0 間</div></div>
   <div class="stat"><div class="k">最熱門區域</div><div class="v" id="sItem">—</div></div>
   <div class="stat"><div class="k">最搶手設計師</div><div class="v" id="sDesigner">—</div></div>
 </div>
-<div class="demo">示範：空白鍵＝開一間公司　N＝切換 17:00 閉展</div>
+<div class="demo">示範：祖傳機器路線（空白鍵＝重跑一次）　N＝切換 17:00 閉展</div>
 <script src="../vendor/supabase.js"></script>
 <script type="module" src="world.js"></script>
 <script type="module" src="feed.js"></script>

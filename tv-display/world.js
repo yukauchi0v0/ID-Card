@@ -8,7 +8,8 @@
      目前用假資料示範；之後換成 Supabase 即時推送即可
    ========================================================================== */
 import * as THREE from "./vendor/three.module.min.js";
-import { DESIGNERS } from "./config.js";
+import { DESIGNERS, matchByTags } from "./config.js";
+import { TAGS, DIRECTIONS, IDEAS, IDENTITIES, STAGES, EVENTS, DEMO } from "./route.js";
 
 // ---- 設定（之後換成真的設計師與遊戲選項）--------------------------------------------
 
@@ -700,6 +701,17 @@ function islandBuild(p) {
   g.add(b.group, roofFor(b, cu), acc);
   ANIMS.push(...b.anims, ...acc.userData.anims);
   const sp = signPost(p.name); sp.position.set(-(b.w / 2 + 0.9), 0, b.doorZ + 0.9); g.add(sp);
+  const f = p.flags || {};
+  if (f.heir) {
+    const w = warehouse(); w.position.set(-(b.w / 2 + 0.8), 0, -1.6); w.scale.setScalar(0.8); w.userData.want = f.machineOn ? 1 : 0; g.add(w); ANIMS.push(w.userData.anim);
+    if (f.machineOn) {
+      const r = robot(); r.scale.setScalar(0.8); r.userData.on = 1; ANIMS.push(r.userData.anim); g.add(r);
+      if (f.machineBoss) { const pd = podium(); pd.position.set(b.w / 2 + 0.7, 0, b.doorZ + 0.7); pd.scale.setScalar(0.8); g.add(pd); r.position.set(b.w / 2 + 0.7, 0.26, b.doorZ + 0.7); r.userData.tie.visible = true; r.userData.boss = 1; }
+      else if (f.machineHired) r.position.set(b.w / 2 + 0.7, 0, b.doorZ + 0.7);
+      else { r.position.set(-(b.w / 2) + 0.2, 0, -1.6); r.rotation.y = Math.PI / 2; }
+    }
+  }
+  if (f.penguin) { const pp = penguinPile(); pp.position.set(-(b.w / 2 + 0.9), 0, b.doorZ + 2.0); pp.scale.setScalar(0.8); g.add(pp); ANIMS.push(pp.userData.anim); }
   const sc = plot.scale || 1.2; g.scale.setScalar(sc); g.userData.baseScale = sc;
   world.add(g);
   const lastRise = rising[rising.length - 1];
@@ -843,6 +855,132 @@ function stageFinish(designer) {
   }
 }
 
+
+// ---- 祖傳機器線：倉庫、老機器、企鵝周邊、標籤寶石 ------------------------------------
+function warehouse() {
+  const g = new THREE.Group();
+  g.add(box(1.5, 1.1, 1.3, 0xb07a52, 0, 0.55, 0));
+  for (let i = 0; i < 4; i++) g.add(box(1.53, 0.05, 1.33, 0x8a5a3c, 0, 0.18 + i * 0.26, 0));
+  const s = new THREE.Shape(); s.moveTo(-0.95, 0); s.lineTo(0.95, 0); s.lineTo(0, 0.65); s.closePath();
+  const roof = mesh(new THREE.ExtrudeGeometry(s, { depth: 1.5, bevelEnabled: false }), mat(0x6b4a3a), 0, 1.1, -0.75); g.add(roof);
+  g.add(box(0.04, 0.85, 0.8, 0x2a1d17, 0.755, 0.43, 0)); // 門後面黑黑的
+  const dl = new THREE.Group(), dr = new THREE.Group();
+  dl.position.set(0.79, 0, -0.4); dr.position.set(0.79, 0, 0.4);
+  dl.add(box(0.06, 0.85, 0.4, 0x5a3c2c, 0, 0.43, 0.2)); dr.add(box(0.06, 0.85, 0.4, 0x5a3c2c, 0, 0.43, -0.2));
+  g.add(dl, dr);
+  const sign = makeSign("倉", 0xfff2c8, "#5a3c2c"); sign.position.set(0.85, 1.3, 0); sign.scale.set(0.55, 0.55, 1); g.add(sign);
+  g.userData = { dl, dr, open: 0, want: 0 };
+  g.userData.anim = (t, dt) => { const u = g.userData; u.open += (u.want - u.open) * Math.min(1, dt * 3); dl.rotation.y = u.open * 1.5; dr.rotation.y = -u.open * 1.5; };
+  return g;
+}
+function robot() {
+  const g = new THREE.Group(), metal = mat(0x86a597, { roughness: 0.45, metalness: 0.35 });
+  g.add(box(0.62, 0.16, 0.52, 0x3b3f55, 0, 0.08, 0));
+  const torso = new THREE.Group(); g.add(torso);
+  torso.add(box(0.56, 0.52, 0.44, metal, 0, 0.44, 0));
+  torso.add(box(0.3, 0.16, 0.03, 0xfff2c8, 0, 0.5, 0.23));
+  const head = new THREE.Group(); head.position.y = 0.88; torso.add(head);
+  head.add(box(0.46, 0.32, 0.38, metal, 0, 0, 0));
+  const eye = new THREE.MeshStandardMaterial({ color: 0x555555, emissive: 0xffc861, emissiveIntensity: 0 });
+  for (const x of [-0.11, 0.11]) head.add(mesh(new THREE.SphereGeometry(0.06, 10, 8), eye, x, 0.02, 0.19));
+  head.add(box(0.03, 0.22, 0.03, 0x3b3f55, 0, 0.27, 0));
+  const bulb = mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshStandardMaterial({ color: 0xff7f7f, emissive: 0xff3d3d, emissiveIntensity: 0 }), 0, 0.4, 0); head.add(bulb);
+  const gear = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 8), mat(0xd8b35a, { metalness: 0.4 }), 0.31, 0.48, 0); gear.rotation.z = Math.PI / 2; torso.add(gear);
+  for (const x of [-0.34, 0.34]) torso.add(box(0.08, 0.34, 0.08, 0x3b3f55, x, 0.38, 0.05));
+  const tie = new THREE.Group(); tie.add(box(0.1, 0.06, 0.03, 0xd9486f, 0, 0.1, 0)); const tb = box(0.1, 0.24, 0.03, 0xd9486f, 0, -0.05, 0); tb.rotation.z = 0.05; tie.add(tb);
+  tie.position.set(0, 0.6, 0.235); tie.visible = false; torso.add(tie);
+  g.userData = { on: 0, tie, torso };
+  g.userData.anim = (t) => {
+    const u = g.userData; if (!u.on) return;
+    eye.emissiveIntensity = 1.2; bulb.material.emissiveIntensity = Math.sin(t * 6) > 0 ? 1.5 : 0.1;
+    gear.rotation.x = t * 3; head.rotation.z = Math.sin(t * 2.2) * 0.12;
+    torso.position.y = u.boss ? 0 : Math.abs(Math.sin(t * 14)) * 0.025; // 老機器一直在抖
+  };
+  return g;
+}
+function penguin(s = 1) {
+  const g = new THREE.Group();
+  const b = mesh(new THREE.SphereGeometry(0.28, 14, 12), mat(0x2b2d3a), 0, 0.33, 0); b.scale.set(1, 1.25, 0.9); g.add(b);
+  const bl = mesh(new THREE.SphereGeometry(0.22, 14, 12), mat(0xffffff), 0, 0.3, 0.1); bl.scale.set(0.85, 1.15, 0.7); g.add(bl);
+  const bk = mesh(new THREE.ConeGeometry(0.06, 0.16, 6), mat(0xf0a23b), 0, 0.52, 0.27); bk.rotation.x = Math.PI / 2; g.add(bk);
+  for (const x of [-0.09, 0.09]) { g.add(mesh(new THREE.SphereGeometry(0.035, 8, 6), mat(0xffffff), x, 0.6, 0.21)); g.add(box(0.1, 0.04, 0.14, 0xf0a23b, x, 0.02, 0.08)); }
+  g.scale.setScalar(s);
+  return g;
+}
+function penguinPile() {
+  const g = new THREE.Group(), list = [];
+  for (const [x, z, s, r] of [[0, 0, 1, 0.3], [0.45, 0.25, 0.75, -0.4], [-0.35, 0.35, 0.7, 0.8], [0.1, -0.15, 0.6, 0]]) { const p = penguin(s); p.position.set(x, 0, z); p.rotation.y = r; g.add(p); list.push(p); }
+  list[1].position.y = 0; list[3].position.y = 0.55; // 疊在上面
+  g.userData.anim = (t) => { list[0].rotation.z = Math.sin(t * 4) * 0.15; list[2].rotation.z = Math.sin(t * 4 + 1) * 0.15; };
+  return g;
+}
+function podium() {
+  const g = new THREE.Group();
+  g.add(box(0.95, 0.3, 0.85, 0xd9486f, 0, 0.15, 0));
+  g.add(box(0.99, 0.06, 0.89, 0xffd86b, 0, 0.31, 0));
+  const s = makeSign("主管", 0xffd86b, "#1d2033"); s.position.set(0, 2.05, 0); s.scale.set(1.1, 0.55, 1); g.add(s);
+  return g;
+}
+
+// ---- 特寫方塊：照遊戲路線一步一步長 -------------------------------------------------
+const MOOD_NAME = { free: "流水", order: "齒輪", hot: "岩漿" };
+const W_SPOT = new THREE.Vector3(-1.45, 0, -1.75), R_HOME = new THREE.Vector3(-1.45, 0, -1.75), R_OUT = new THREE.Vector3(-0.35, 0, -1.75), R_JOB = new THREE.Vector3(2.05, 0, 1.75);
+function stageGemSlots() { const a = []; for (let f = 0; f < 4; f++) for (let r = 0; r < 3; r++) for (let c = 0; c < 7; c++) a.push({ f, r, c, k: Math.random() }); return a.sort((x, y) => x.k - y.k); }
+function routeBegin() { sb.counts = Object.fromEntries(Object.keys(TAGS).map((k) => [k, 0])); sb.flags = {}; sb.gems = stageGemSlots(); sb.moves = []; sb.scale = 0.72; }
+function stageGem(tag) {
+  const slot = sb.gems.shift(); if (!slot) return;
+  const t = -S / 2 + 0.45 + slot.c * ((S - 0.9) / 6), y = BASE + 0.45 + slot.r * 0.6 + rand(-0.08, 0.08);
+  const e = S / 2 + 0.05, sg = slot.f < 2 ? 1 : -1, onX = slot.f % 2 === 1;
+  const g = mesh(new THREE.OctahedronGeometry(0.27, 0), new THREE.MeshStandardMaterial({ color: TAGS[tag], emissive: TAGS[tag], emissiveIntensity: 0.45, roughness: 0.25, flatShading: true }), onX ? sg * e : t, y, onX ? t : sg * e);
+  g.rotation.set(rand(0, 1), rand(0, 1), 0); sb.root.add(g); popIn(g, 0.6);
+  puff(stage, g.position.clone(), TAGS[tag], 6);
+}
+function moveTo(obj, pts, speed = 1.1) { sb.moves.push({ obj, pts: pts.map((p) => p.clone()), speed }); }
+function stageSetup(kind, key) {
+  if (kind === "direction") {
+    sb.p.direction = key; sb.p.focus = DIRECTIONS[key].focus; sb.p.floors = 2;
+    sb.b = body(FOCUS[sb.p.focus].shape, 2); sb.bw = new THREE.Group(); sb.bw.add(sb.b.group); sb.bw.scale.setScalar(sb.scale); sb.top.add(sb.bw); popIn(sb.bw, 0.9); sb.bw.userData.baseScale = sb.scale; sb.an.push(...sb.b.anims);
+    puff(stage, new THREE.Vector3(0, TOP_Y + 0.5, 0));
+  } else if (kind === "idea" && sb.b) {
+    sb.p.idea = key; sb.p.culture = IDEAS[key].culture; const cu = CULTURE[sb.p.culture];
+    sb.b.paint.forEach((m, k) => tweenColor(m.material, k % 2 ? cu.wall2 : cu.wall));
+    const roof = roofFor(sb.b, cu); sb.bw.add(roof); popIn(roof, 0.8);
+    const L = MOOD_LAYER[sb.p.culture](); L.g.position.y = MID_Y; L.g.scale.y = 0.001; sb.root.add(L.g); sb.an.push(...L.an);
+    sb.fill = { g: L.g, t: 0 };
+  } else if (kind === "identity") {
+    sb.p.identity = key;
+    if (key === "heir") {
+      const w = warehouse(); w.position.copy(W_SPOT); w.scale.setScalar(0.85); sb.top.add(w); popIn(w, 0.8); w.userData.baseScale = 0.85; sb.an.push(w.userData.anim); sb.wh = w;
+      const r = robot(); r.position.copy(R_HOME); r.rotation.y = Math.PI / 2; r.scale.setScalar(0.85); r.visible = false; sb.top.add(r); sb.an.push(r.userData.anim); sb.robot = r;
+    }
+  }
+}
+function stageFlag(flag) {
+  sb.flags[flag] = true;
+  if (flag === "penguin") { const p = penguinPile(); p.position.set(-1.9, 0, 1.75); sb.top.add(p); popIn(p, 0.8); sb.an.push(p.userData.anim); }
+  if (flag === "machineOn" && sb.robot) { sb.wh.userData.want = 1; sb.robot.visible = true; sb.robot.userData.on = 1; moveTo(sb.robot, [R_OUT], 0.8); }
+  if (flag === "machineHired" && sb.robot) { moveTo(sb.robot, [new THREE.Vector3(2.05, 0, -1.75), R_JOB]); puff(stage, new THREE.Vector3(R_JOB.x, TOP_Y + 1, R_JOB.z), 0xffd86b, 10); }
+  if (flag === "machineBoss" && sb.robot) {
+    const pd = podium(); pd.position.copy(R_JOB); sb.top.add(pd); popIn(pd, 0.7);
+    sb.robot.position.y = 0.33; sb.robot.userData.tie.visible = true; sb.robot.userData.boss = 1; sb.robot.rotation.y = 0.5;
+    puff(stage, new THREE.Vector3(R_JOB.x, TOP_Y + 1.6, R_JOB.z), 0xffd86b, 16);
+  }
+}
+function stageChoose(ev, opt) {
+  for (const t of opt.tags) { sb.counts[t]++; stageGem(t); }
+  if (opt.flag) stageFlag(opt.flag);
+}
+function stageGrow() { sb.scale = Math.min(1, sb.scale + 0.07); sb.growTo = sb.scale; puff(stage, new THREE.Vector3(0, TOP_Y + 3, 0), 0xffffff, 10); }
+function stageMovesTick(dt, t) {
+  if (sb.growTo && sb.bw) { const s = sb.bw.scale.x; sb.bw.scale.setScalar(s + (sb.growTo - s) * Math.min(1, dt * 3)); }
+  for (let i = sb.moves.length - 1; i >= 0; i--) {
+    const m = sb.moves[i], tg = m.pts[0]; tmp.copy(tg).setY(m.obj.position.y).sub(m.obj.position);
+    const d = tmp.length(), st = m.speed * dt;
+    if (d <= st) { m.obj.position.x = tg.x; m.obj.position.z = tg.z; m.pts.shift(); if (!m.pts.length) { sb.moves.splice(i, 1); m.obj.rotation.y = 0.5; } }
+    else { tmp.multiplyScalar(st / d); m.obj.position.add(tmp); m.obj.rotation.y = Math.atan2(tmp.x, tmp.z); m.obj.position.y = Math.abs(Math.sin(t * 10)) * 0.05; }
+  }
+}
+
 // ---- HUD -----------------------------------------------------------------------
 const $ = (id) => document.getElementById(id);
 function topKey(o) { let b = null, n = 0; for (const k in o) if (o[k] > n) { n = o[k]; b = k; } return b; }
@@ -859,12 +997,29 @@ function hidePin() { $("pin").classList.remove("on"); pinState.obj = null; }
 // 開公司時，左邊的大字面板
 const STEP_NAMES = ["公司最重視", "工作氛圍", "辦公室配備"];
 function maker(show) { $("maker").classList.toggle("on", !!show); document.body.classList.toggle("making", !!show); }
-function makerFill(boss, name) {
+function makerFill(boss, name, labels = STEP_NAMES) {
   $("mkBoss").textContent = boss + " 正在開公司"; $("mkName").textContent = name;
-  $("mkSteps").replaceChildren(...STEP_NAMES.map((n) => { const li = document.createElement("li"); const k = document.createElement("span"); k.textContent = n; const v = document.createElement("b"); v.textContent = "選擇中…"; li.append(k, v); return li; }));
-  $("mkDone").textContent = "";
+  $("mkSteps").replaceChildren(...labels.map((n) => { const li = document.createElement("li"); const k = document.createElement("span"); k.textContent = n; const v = document.createElement("b"); v.textContent = "選擇中…"; li.append(k, v); return li; }));
+  $("mkDone").textContent = ""; $("mkWhy").replaceChildren();
+  const route = labels !== STEP_NAMES; $("maker").classList.toggle("route", route);
+  if (route) {
+    $("mkStages").replaceChildren(...STAGES.map((n, i) => { const li = document.createElement("li"); li.textContent = `${i + 1} ${n}`; return li; }));
+    $("mkEvent").classList.remove("on");
+    $("mkTags").replaceChildren(...Object.keys(TAGS).map((k) => { const li = document.createElement("li"); li.dataset.tag = k; li.style.setProperty("--c", "#" + TAGS[k].toString(16).padStart(6, "0")); li.innerHTML = `<span></span><i><em></em></i><b>0</b>`; li.firstChild.textContent = k; return li; }));
+  }
 }
 function makerStep(i, text) { const li = $("mkSteps").children[i]; if (!li) return; li.classList.add("done"); li.querySelector("b").textContent = text; }
+const FLAG_NOTE = { penguin: "企鵝周邊出現在公司旁邊", machineOn: "倉庫的門打開，老機器動起來了", machineHired: "老機器走出倉庫，成為正式員工", machineBoss: "老機器戴上領帶，升上主管" };
+function makerEvent(ev, opt, counts) {
+  [...$("mkStages").children].forEach((li, i) => { li.classList.toggle("now", i === ev.stage); li.classList.toggle("done", i < ev.stage); });
+  const box = $("mkEvent"); box.classList.remove("on"); void box.offsetWidth; box.classList.add("on");
+  $("mkEvTitle").textContent = `事件 ${ev.id}｜${ev.title}`;
+  $("mkEvPick").textContent = "→ " + opt.text;
+  $("mkEvTags").replaceChildren(...opt.tags.map((t) => { const s = document.createElement("span"); s.textContent = "+" + t; s.style.background = "#" + TAGS[t].toString(16).padStart(6, "0"); return s; }));
+  $("mkEvNote").textContent = opt.flag ? "✦ " + FLAG_NOTE[opt.flag] : "";
+  const max = Math.max(6, ...Object.values(counts));
+  for (const li of $("mkTags").children) { const n = counts[li.dataset.tag]; li.querySelector("em").style.width = (n / max * 100) + "%"; li.querySelector("b").textContent = n; li.classList.toggle("bump", opt.tags.includes(li.dataset.tag)); }
+}
 let hiIdx = 0, hiTimer = null;
 function highlightNext() {
   clearTimeout(hiTimer);
@@ -924,7 +1079,7 @@ const town = {
     if (i === 2) makerStep(2, ITEMS[data.item]);
   },
   /** 開業 → 設計師走進門 → 回到小島，房子落在對應的區域 */
-  finish({ designer }) {
+  finish({ designer, hold = 5200 }) {
     if (!sb) return;
     stageFinish(designer);
     const d = DESIGNERS.find((x) => x.id === designer), p = { ...sb.p };
@@ -942,13 +1097,63 @@ const town = {
         showPin(p.name, `落腳在 ${ZONES[rec.zone].name}`, rec.g, rec.top + 2.4);
         setTimeout(() => { overview(); busyWith = null; }, 3600);
       });
-    }, 5200);
+    }, hold);
   }
 };
 town.instant = (p) => islandBuild(p);           // 已經玩完的人，直接蓋好
 town.busy = () => Boolean(busyWith);
 town.zoneOf = (focus) => (FOCUS[focus] || FOCUS.tech).zone;
+// ---- 遊戲路線 API（照組員的企劃：開場三選 → 四個階段的事件 → 雙向媒合）----------------
+town.setup = (kind, key) => {
+  stageSetup(kind, key);
+  if (kind === "direction") makerStep(0, `${DIRECTIONS[key].label} → ${SHAPE_LABEL[FOCUS[DIRECTIONS[key].focus].shape]}`);
+  if (kind === "idea") makerStep(1, `${IDEAS[key].label} → ${MOOD_NAME[IDEAS[key].culture]}`);
+  if (kind === "identity") makerStep(2, IDENTITIES[key] ? IDENTITIES[key].label : key);
+};
+town.choose = (eventId, optIndex) => {
+  const ev = EVENTS.find((e) => e.id === eventId), opt = ev && ev.options[optIndex];
+  if (!opt || !sb) return;
+  if (sb.lastStage !== undefined && ev.stage !== sb.lastStage) stageGrow(); // 進入下一個階段，公司長大一點
+  sb.lastStage = ev.stage;
+  stageChoose(ev, opt); makerEvent(ev, opt, sb.counts);
+};
+town.finishRoute = () => {
+  if (!sb) return;
+  stageGrow();
+  const m = matchByTags(sb.counts);
+  $("mkWhy").replaceChildren(...m.reasons.map((r) => { const li = document.createElement("li"); li.textContent = r; return li; }));
+  [...$("mkStages").children].forEach((li) => { li.classList.remove("now"); li.classList.add("done"); });
+  sb.p.flags = { ...sb.flags, [sb.p.identity]: true };
+  town.finish({ designer: m.designer, hold: 8000 });
+};
+town.startRoute = ({ boss, name }) => {
+  busyWith = boss; hidePin();
+  switchTo("stage", () => { stageStart(boss, name); routeBegin(); makerFill(boss, name, ["創業方向", "核心理念", "初始身分"]); maker(true); });
+};
 window.town = town;
+
+// 示範：照 DEMO 的選擇把整條「祖傳機器」路線跑一次
+const SPEED = Number(new URLSearchParams(location.search).get("speed")) || 1;
+function playRoute(r = DEMO, boss = "第 1 號老闆") {
+  if (busyWith) return;
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms / SPEED));
+  (async () => {
+    town.startRoute({ boss, name: r.name });
+    await wait(2200); town.setup("direction", r.direction);
+    await wait(2600); town.setup("idea", r.idea);
+    await wait(2600); town.setup("identity", r.identity);
+    const flags = {};
+    for (const ev of EVENTS) {
+      if (ev.needs && !flags[ev.needs]) continue;
+      const k = r.picks[ev.id] ?? 0, opt = ev.options[k];
+      const nextStage = sb.lastStage !== undefined && ev.stage !== sb.lastStage;
+      await wait(nextStage ? 3600 : 2500); town.choose(ev.id, k);
+      if (opt.flag) flags[opt.flag] = true;
+    }
+    await wait(3000); town.finishRoute();
+  })();
+}
+town.playRoute = playRoute;
 
 // ---- 時間：白天 → 17:00 閉展天黑 -------------------------------------------------
 const qs = new URLSearchParams(location.search);
@@ -1008,7 +1213,8 @@ function tick() {
     stageCam.position.set(Math.cos(a + 0.8) * R, 15, Math.sin(a + 0.8) * R); stageCam.lookAt(0, 5.2, 0);
     clouds.forEach((c) => { const u = c.userData; u.a += dt * u.s; c.position.set(Math.cos(u.a) * u.r, u.y + Math.sin(t + u.a) * 0.3, Math.sin(u.a) * u.r); });
     if (sb) {
-      for (const f of sb.an) f(t);
+      for (const f of sb.an) f(t, dt);
+      if (sb.moves) stageMovesTick(dt, t);
       if (sb.fill && sb.fill.t < 1) { sb.fill.t = Math.min(1, sb.fill.t + dt * 0.6); sb.fill.g.scale.y = Math.max(0.001, 1 - Math.pow(1 - sb.fill.t, 3)); }
       if (sb.walk && sb.walk.t < 1) { const w = sb.walk; w.t = Math.min(1, w.t + dt * 0.45); w.guy.position.lerpVectors(w.from, w.to, w.t); w.guy.position.y = Math.abs(Math.sin(t * 9)) * 0.08; w.guy.rotation.y = Math.atan2(w.to.x - w.from.x, w.to.z - w.from.z); if (w.t >= 1) { w.guy.visible = false; puff(stage, w.guy.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.8, 0)), 0xffffff, 10); } }
     }
@@ -1044,5 +1250,9 @@ const LIVE_DATA = qs.has("session") || qs.has("live"); // 接上真的活動資�
 // 示範模式：一開始每種外型先蓋一間，小鎮不會空蕩蕩
 if (!LIVE_DATA) { for (const f of Object.keys(FOCUS)) { const c = rndCo(); c.focus = f; islandBuild(c); } for (let i = 0; i < 5; i++) islandBuild(rndCo()); }
 highlightNext();
-if (!qs.has("nodemo") && !LIVE_DATA) { setTimeout(mockOne, 2500); setInterval(mockOne, 30000); }
-addEventListener("keydown", (e) => { if (e.code === "Space") mockOne(); });
+const CLASSIC = qs.has("classic"); // ?classic：舊版三步驟示範
+if (!qs.has("nodemo") && !LIVE_DATA) {
+  if (CLASSIC) { setTimeout(mockOne, 2500); setInterval(mockOne, 30000); }
+  else { setTimeout(() => playRoute(DEMO, `第 ${++bossNo} 號老闆`), 2500); setInterval(() => playRoute(DEMO, `第 ${++bossNo} 號老闆`), 90000 / SPEED); }
+}
+addEventListener("keydown", (e) => { if (e.code === "Space") CLASSIC ? mockOne() : playRoute(DEMO, `第 ${++bossNo} 號老闆`); });
