@@ -3,6 +3,9 @@
  *
  * 用最小 DOM 與假的 supabase-js 驗證：建立場次 → 玩家加入 → 大螢幕與手機
  * 同步同一步 → 手機只顯示選項 → 操作者送出選擇 → 走完整輪 → 兩邊都看到報告。
+ *
+ * 目前展場啟用「祖傳機器線」推薦路線：開場鎖死、每題只開放 2 個選項，
+ * 其餘反黑不可點（但不刪）。
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -270,7 +273,7 @@ async function expireCurrentStep(sessionId) {
   }, `第 ${beforeIndex} 步時間到後換題`);
 }
 
-test("大螢幕：建立場次顯示 QR，等玩家加入後才能開始", async () => {
+test("大螢幕：建立場次顯示 QR，開始後鎖定開場、時間讀條自動換題", async () => {
   __reset();
   storage.clear();
   const host = await loadHost();
@@ -297,17 +300,20 @@ test("大螢幕：建立場次顯示 QR，等玩家加入後才能開始", async
     host.get("hostOption0").querySelector(".quiz-option__label").textContent,
     "科技研發"
   );
+  assert.equal(host.get("hostOption0").classList.contains("is-chosen"), true, "推薦路線應鎖定科技研發");
+  assert.equal(host.get("hostOption1").classList.contains("is-dimmed"), true, "其餘方向應反黑");
+  assert.match(host.get("hostAnswered").textContent, /本路線已鎖定：科技研發/);
   assert.equal(hostHtml.includes("hostNextBtn"), false, "大螢幕不應再有下一步按鈕");
   assert.equal(host.get("hostTimer").hidden, false, "開始後應顯示時間讀條");
-  assert.match(host.get("hostTimerText").textContent, /作答時間：\d+ 秒/);
+  assert.match(host.get("hostTimerText").textContent, /秒後自動換題/);
   assert.match(host.get("hostTimerBar").style.width || "", /%$/);
   const session = await cloud.fetchSession(sessionId);
   assert.equal(session.data.status, "question");
   assert.equal(session.data.q_index, 0);
-  assert.equal(session.data.q_duration_ms, 30000);
+  assert.equal(session.data.q_duration_ms, 8000, "鎖定的開場用較短的資訊讀條");
 });
 
-test("手機：只顯示選項；操作者送出後大螢幕同步，走完整輪有報告", async () => {
+test("手機：開場鎖定只顯示選項；操作者送出後大螢幕同步，走完整輪有報告", async () => {
   __reset();
   storage.clear();
   const host = await loadHost();
@@ -324,10 +330,9 @@ test("手機：只顯示選項；操作者送出後大螢幕同步，走完整�
   host.get("hostStartBtn").click();
   await flush();
   assert.equal(join.get("joinPlay").hidden, false);
-  assert.equal(join.get("joinAnswered").textContent, "選一個選項。");
+  assert.equal(join.get("joinAnswered").textContent, "本題已鎖定，請看大螢幕。");
   assert.equal(joinHtml.includes("narrative"), false, "手機頁不應放故事內容");
-  assert.equal(join.get("joinTimer").hidden, false, "手機作答時也應顯示時間讀條");
-  assert.match(join.get("joinTimerBar").style.width || "", /%$/);
+  assert.equal(join.get("joinTimer").hidden, true, "鎖定的開場手機不顯示讀條");
   assert.equal(
     join.get("joinOption0").querySelector(".quiz-option__label").textContent,
     "科技研發"
@@ -336,18 +341,8 @@ test("手機：只顯示選項；操作者送出後大螢幕同步，走完整�
     join.get("joinOption1").querySelector(".quiz-option__label").textContent,
     "娛樂創意"
   );
-  assert.equal(join.get("joinOption0").disabled, false);
-
-  join.get("joinOption0").click();
-  await flush();
-  let answers = (await cloud.fetchAllAnswers(sessionId)).data;
-  assert.equal(answers.length, 1);
-  assert.equal(answers[0].q_index, 0);
-  assert.equal(answers[0].choice, 0);
-  assert.equal(answers[0].correct, false);
-  assert.equal(answers[0].points, 0);
-  assert.equal(host.get("hostAnswered").textContent, "玩家已選擇 A");
-  assert.equal(join.get("joinTimer").hidden, true, "送出後手機讀條應收起");
+  assert.equal(join.get("joinOption0").disabled, true, "鎖定的方向不可改");
+  assert.equal(join.get("joinOption0").classList.contains("quiz-option--chosen"), true);
 
   let guard = 0;
   while (guard < 80) {
@@ -358,8 +353,10 @@ test("手機：只顯示選項；操作者送出後大螢幕同步，走完整�
     assert.ok(step, `q_index ${session.q_index} 要有對應步驟`);
 
     if (step.options.length > 0 && step.answer === null) {
-      const button = join.get(`joinOption0`);
-      assert.equal(button.disabled, false, `第 ${step.index} 步操作者應能作答`);
+      const index = step.allowed && step.allowed.length ? step.allowed[0] : 0;
+      const button = join.get(`joinOption${index}`);
+      assert.equal(button.disabled, false, `第 ${step.index} 步操作者應能作答（選項 ${index}）`);
+      assert.equal(button.classList.contains("is-dimmed"), false, "開放選項不應反黑");
       button.click();
       await flush();
       await waitForReveal(sessionId);
@@ -379,7 +376,7 @@ test("手機：只顯示選項；操作者送出後大螢幕同步，走完整�
   assert.ok(join.get("joinReport").children.length > 0);
 });
 
-test("大螢幕：時間到未作答會自動選 A，再自動換題", async () => {
+test("大螢幕：時間到未作答會自動選「第一個開放選項」，再自動換題", async () => {
   __reset();
   storage.clear();
   const host = await loadHost();
@@ -392,22 +389,27 @@ test("大螢幕：時間到未作答會自動選 A，再自動換題", async () 
   host.get("hostStartBtn").click();
   await flush();
 
+  // 跳過 3 步鎖定的開場（方向／理念／身分），進入第一個事件
+  for (let i = 0; i < 3; i += 1) {
+    await expireCurrentStep(sessionId);
+  }
+
+  const game = await currentGame(sessionId);
+  const step = game.steps[3];
+  assert.equal(step.kind, "event");
+  assert.ok(step.allowed && step.allowed.length >= 1);
+
   await cloud.updateSession(sessionId, {
     q_started_at: new Date(Date.now() - 120000).toISOString()
   });
-  const answers = await waitFor(async () => {
-    const rows = (await cloud.fetchAllAnswers(sessionId)).data;
-    return rows.length === 1 ? rows : null;
+  const rows = await waitFor(async () => {
+    const r = (await cloud.fetchAllAnswers(sessionId)).data;
+    return r.length === 1 ? r : null;
   }, "時間到自動送出的答案");
-  assert.equal(answers[0].q_index, 0);
-  assert.equal(answers[0].choice, 0);
-  assert.equal(answers[0].points, 0);
+  assert.equal(rows[0].q_index, 3);
+  assert.equal(rows[0].choice, step.allowed[0]);
+  assert.equal(rows[0].points, 0);
   assert.equal(host.get("hostAnswered").textContent, "玩家已選擇 A");
-
-  await waitForReveal(sessionId);
-  const next = await expireCurrentStep(sessionId);
-  assert.equal(next.q_index, 1);
-  assert.equal(host.get("stageHeading").textContent, "選擇核心理念");
 });
 
 test("第二位加入者是觀眾：看得到選項但不能操作", async () => {
@@ -434,7 +436,7 @@ test("第二位加入者是觀眾：看得到選項但不能操作", async () =>
   await flush();
   assert.equal(second.get("joinOption0").disabled, true);
   assert.match(second.get("joinRole").textContent, /小美/);
-  assert.equal(first.get("joinOption0").disabled, false);
+  assert.match(first.get("joinRole").textContent, /操作者/);
 
   storage.set("idc.game.player", saved);
 });

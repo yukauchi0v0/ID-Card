@@ -62,7 +62,8 @@ const state = {
   busy: false,
   unsubscribe: null,
   refreshTimer: null,
-  timerId: null
+  timerId: null,
+  pollId: null
 };
 
 function setError(message) {
@@ -107,6 +108,20 @@ function teardown() {
     clearTimeout(state.timerId);
     state.timerId = null;
   }
+  if (state.pollId) {
+    if (typeof window.clearInterval === "function") {
+      window.clearInterval(state.pollId);
+    }
+    state.pollId = null;
+  }
+}
+
+function startPolling() {
+  if (state.pollId || typeof window.setInterval !== "function") return;
+  state.pollId = window.setInterval(() => {
+    if (!state.joined || state.busy) return;
+    scheduleRefresh();
+  }, 2000);
 }
 
 function clearTimer() {
@@ -240,6 +255,7 @@ function scheduleRefresh() {
 async function startSession() {
   teardown();
   state.unsubscribe = subscribe(state.sessionId, scheduleRefresh);
+  startPolling();
   await refreshCurrent();
 }
 
@@ -282,6 +298,7 @@ async function choose(index) {
   if (!state.isActive || state.busy || !state.step) return;
   if (!state.step.options || !state.step.options[index]) return;
   if (state.step.answer !== null) return;
+  if (state.step.dimmed && state.step.dimmed.includes(index)) return;
 
   state.busy = true;
   setError("");
@@ -344,9 +361,16 @@ function renderOptions(step) {
     item.hidden = false;
     button.classList.add(`quiz-option--${String.fromCharCode(97 + index)}`);
     button.querySelector(".quiz-option__label").textContent = optionLabel(step, option);
+    const isDimmed =
+      (step.dimmed && step.dimmed.includes(index)) ||
+      (step.answer !== null && step.answer !== index);
     button.classList.toggle("quiz-option--chosen", step.answer === index);
+    button.classList.toggle("is-dimmed", isDimmed && step.answer !== index);
     button.disabled =
-      !state.isActive || state.busy || step.answer !== null;
+      !state.isActive ||
+      state.busy ||
+      step.answer !== null ||
+      (step.dimmed && step.dimmed.includes(index));
   }
 }
 
@@ -373,6 +397,8 @@ function renderPlay() {
     els.answered.textContent = "等候操作者選擇。";
   } else if (state.busy) {
     els.answered.textContent = "送出中…";
+  } else if (step.locked) {
+    els.answered.textContent = "本題已鎖定，請看大螢幕。";
   } else if (step.answer !== null) {
     els.answered.textContent = "已送出，請看大螢幕。";
   } else {
@@ -444,6 +470,16 @@ function bindEvents() {
 
 async function init() {
   bindEvents();
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("focus", () => {
+      if (state.joined && !state.busy) refreshCurrent().catch(() => {});
+    });
+  }
+  if (typeof document.addEventListener === "function") {
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && state.joined && !state.busy) refreshCurrent().catch(() => {});
+    });
+  }
 
   if (!sessionId) {
     if (els.formHint) els.formHint.textContent = "請從大螢幕上的 QR code 進入。";

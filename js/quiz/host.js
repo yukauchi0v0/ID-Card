@@ -78,7 +78,8 @@ const state = {
   qrUrl: "",
   timerId: null,
   autoBusy: false,
-  revealKey: ""
+  revealKey: "",
+  pollId: null
 };
 
 function setError(message) {
@@ -127,7 +128,28 @@ function teardown() {
     clearTimeout(state.refreshTimer);
     state.refreshTimer = null;
   }
+  if (state.pollId) {
+    if (typeof window.clearInterval === "function") {
+      window.clearInterval(state.pollId);
+    }
+    state.pollId = null;
+  }
   clearTimer();
+}
+
+function startPolling() {
+  if (state.pollId || typeof window.setInterval !== "function") return;
+  state.pollId = window.setInterval(() => {
+    if (!state.session || state.busy) return;
+    scheduleRefresh();
+  }, 2000);
+}
+
+function refreshOnWake() {
+  if (!state.session || state.busy) return;
+  refreshCurrent().catch((error) => {
+    setError(error && error.message ? error.message : "讀取場次失敗");
+  });
 }
 
 async function fetchGameState(sessionId) {
@@ -177,7 +199,9 @@ function scheduleRefresh() {
 }
 
 function stepDuration(step) {
-  return step && step.options && step.options.length ? ANSWER_MS : INFO_MS;
+  if (!step || !step.options || !step.options.length) return INFO_MS;
+  if (step.locked) return INFO_MS;
+  return ANSWER_MS;
 }
 
 function clearTimer() {
@@ -192,7 +216,7 @@ function timerInfo() {
   const step = state.step;
   if (!session || session.status !== "question" || !step) return null;
 
-  const hasOptions = step.options.length > 0;
+  const hasOptions = step.options.length > 0 && !step.locked;
   const hasAnswer = hasOptions && step.answer !== null;
   if (hasAnswer && Number(session.q_duration_ms) !== REVEAL_MS) {
     // 等 syncRevealPhase 把這一輪的計時切成 reveal 階段。
@@ -304,11 +328,13 @@ async function handleTimeout() {
     const step = state.step;
     if (step.options.length > 0 && step.answer === null) {
       if (!state.active) throw new Error("目前沒有操作者");
+      const fallbackChoice =
+        step.allowed && step.allowed.length ? step.allowed[0] : 0;
       const result = await submitAnswer(
         state.session.id,
         state.active.id,
         step.index,
-        0,
+        fallbackChoice,
         Number(state.session.q_duration_ms) || ANSWER_MS,
         { correct: false, points: 0 }
       );
@@ -328,6 +354,7 @@ async function handleTimeout() {
 
 async function syncRevealPhase(step) {
   if (!state.session || !step) return;
+  if (step.locked) return;
   if (!step.options.length || step.answer === null) return;
   if (Number(state.session.q_duration_ms) === REVEAL_MS) return;
 
@@ -363,6 +390,7 @@ async function openSession(sessionId) {
   state.session = data;
   await fetchGameState(sessionId);
   state.unsubscribe = subscribe(sessionId, scheduleRefresh);
+  startPolling();
   rememberUrl(sessionId);
   render();
 }
@@ -538,11 +566,14 @@ function renderOptions(step) {
     hintEl.textContent = hint;
     hintEl.hidden = !hint;
 
+    const dimmed =
+      (step.dimmed && step.dimmed.includes(index)) ||
+      (step.answer !== null && step.answer !== index);
     if (step.answer === index) li.classList.add("is-chosen");
-    else if (step.answer !== null) li.classList.add("is-dimmed");
+    else if (dimmed) li.classList.add("is-dimmed");
 
     li.querySelector(".quiz-option__votes").textContent =
-      step.answer === index ? "玩家選擇" : "";
+      step.answer === index ? "玩家選擇" : dimmed ? "本路線未開放" : "";
   }
 }
 
@@ -596,6 +627,8 @@ function renderStage() {
   if (!step.options.length) {
     els.answered.textContent =
       step.kind === "identity" ? "初始身分已抽出，請看大螢幕。" : "";
+  } else if (step.locked && step.answer !== null) {
+    els.answered.textContent = `本路線已鎖定：${optionLabel(step, step.options[step.answer])}`;
   } else if (step.answer === null) {
     els.answered.textContent = "玩家還沒選擇";
   } else {
@@ -722,6 +755,14 @@ function bindEvents() {
 
 async function init() {
   bindEvents();
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("focus", refreshOnWake);
+  }
+  if (typeof document.addEventListener === "function") {
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refreshOnWake();
+    });
+  }
   const saved = new URLSearchParams(window.location.search).get("s");
   renderHome();
 

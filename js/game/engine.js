@@ -2,6 +2,7 @@
 // 全部都是純函式；大螢幕與手機用同一份答案即可算出同一個畫面。
 import { TAGS, DIRECTIONS, PHILOSOPHIES, IDENTITIES, STAGES, EVENTS } from "./data.js";
 import { DESIGNERS } from "./designers.js";
+import { ACTIVE_ROUTE } from "./route.js";
 
 export const SETUP_STEPS = 3;
 
@@ -115,16 +116,39 @@ export function optionDetail(step, option) {
   return option.hint || "";
 }
 
-export function buildGame(sessionId, playerId, answers) {
+export function buildGame(sessionId, playerId, answers, route = ACTIVE_ROUTE) {
   const map = toAnswerMap(answers);
-  const directionIndex = validChoice(map.get(0), DIRECTIONS.length);
-  const philosophyIndex = validChoice(map.get(1), PHILOSOPHIES.length);
-  const direction = directionIndex === null ? null : DIRECTIONS[directionIndex];
-  const philosophy = philosophyIndex === null ? null : PHILOSOPHIES[philosophyIndex];
-  const identity = identityFor(sessionId, playerId);
-
   const steps = [];
   const stages = [];
+
+  let directionIndex;
+  let philosophyIndex;
+  let identity;
+
+  if (route) {
+    directionIndex = DIRECTIONS.findIndex((item) => item.id === route.direction);
+    philosophyIndex = PHILOSOPHIES.findIndex((item) => item.id === route.philosophy);
+    identity = IDENTITIES.find((item) => item.id === route.identity) || null;
+    if (directionIndex < 0) directionIndex = null;
+    if (philosophyIndex < 0) philosophyIndex = null;
+  } else {
+    directionIndex = validChoice(map.get(0), DIRECTIONS.length);
+    philosophyIndex = validChoice(map.get(1), PHILOSOPHIES.length);
+    identity = identityFor(sessionId, playerId);
+  }
+
+  const direction = directionIndex === null ? null : DIRECTIONS[directionIndex];
+  const philosophy = philosophyIndex === null ? null : PHILOSOPHIES[philosophyIndex];
+
+  function allExcept(length, chosen) {
+    const result = [];
+    for (let index = 0; index < length; index += 1) {
+      if (index !== chosen) result.push(index);
+    }
+    return result;
+  }
+
+  const locked = Boolean(route);
 
   steps.push({
     index: 0,
@@ -132,9 +156,13 @@ export function buildGame(sessionId, playerId, answers) {
     stage: 0,
     title: "選擇創業方向",
     kicker: "開業準備 · 第一步",
-    narrative: "你想開一間什麼樣的公司？",
+    narrative: locked
+      ? "本路線已為你鎖定創業方向。"
+      : "你想開一間什麼樣的公司？",
     options: DIRECTIONS,
-    answer: directionIndex
+    answer: directionIndex,
+    locked,
+    dimmed: locked ? allExcept(DIRECTIONS.length, directionIndex) : []
   });
   steps.push({
     index: 1,
@@ -142,9 +170,13 @@ export function buildGame(sessionId, playerId, answers) {
     stage: 0,
     title: "選擇核心理念",
     kicker: "開業準備 · 第二步",
-    narrative: "你的公司相信什麼？",
+    narrative: locked
+      ? "本路線已為你鎖定核心理念。"
+      : "你的公司相信什麼？",
     options: PHILOSOPHIES,
-    answer: philosophyIndex
+    answer: philosophyIndex,
+    locked,
+    dimmed: locked ? allExcept(PHILOSOPHIES.length, philosophyIndex) : []
   });
   steps.push({
     index: 2,
@@ -157,7 +189,8 @@ export function buildGame(sessionId, playerId, answers) {
       : "等玩家加入後，系統會抽出初始身分。",
     options: [],
     answer: null,
-    identity
+    identity,
+    locked
   });
 
   function addStage(stageId, eventIds) {
@@ -226,22 +259,65 @@ export function buildGame(sessionId, playerId, answers) {
     return eventSteps.length > 0 && eventSteps.every((step) => step.answer !== null);
   }
 
-  if (direction) {
-    addStage(1, ["e1", direction.eventId, "e3", "e4"]);
-    addSettlement(1);
-  }
-  if (direction && identity) {
-    addStage(2, ["e5", "e6", "e7", identity.eventId]);
-    addSettlement(2);
-  }
-  if (direction && identity && stageComplete(2)) {
-    const conditional = selectConditional11(identity, eventChoices(), `${sessionId}|${playerId}`);
-    addStage(3, ["e8", "e9", "e10", ...(conditional ? [conditional] : [])]);
-    addSettlement(3);
-  }
-  if (direction && identity && stageComplete(3)) {
-    const conditional = selectConditional14(eventChoices(), `${sessionId}|${playerId}`);
-    addStage(4, ["e12", "e13", ...(conditional ? [conditional] : [])]);
+  if (route) {
+    // 推薦路線：只跑指定事件，跳過結算與條件觸發，保持故事線不中斷。
+    route.events.forEach((item, position) => {
+      const event = EVENTS[item.id];
+      if (!event) throw new Error(`找不到事件：${item.id}`);
+      const allowed = (item.allowed || []).filter(
+        (index) => Number.isInteger(index) && index >= 0 && index < event.options.length
+      );
+      const dimmed = event.options
+        .map((_, index) => index)
+        .filter((index) => !allowed.includes(index));
+      const rawAnswer = validChoice(map.get(steps.length), event.options.length);
+      const index = steps.length;
+      steps.push({
+        index,
+        kind: "event",
+        stage: "route",
+        stageName: route.name,
+        stageTitle: route.name,
+        stagePos: position,
+        stageLength: route.events.length,
+        isLastOfStage: position === route.events.length - 1,
+        eventId: item.id,
+        number: event.number,
+        kicker: event.kicker,
+        title: event.title,
+        narrative: event.narrative,
+        options: event.options,
+        allowed,
+        dimmed,
+        answer: allowed.includes(rawAnswer) ? rawAnswer : null
+      });
+    });
+    stages.push({
+      id: "route",
+      name: route.name,
+      title: route.name,
+      events: route.events.map((item) => item.id),
+      startIndex: SETUP_STEPS,
+      endIndex: steps.length - 1
+    });
+  } else {
+    if (direction) {
+      addStage(1, ["e1", direction.eventId, "e3", "e4"]);
+      addSettlement(1);
+    }
+    if (direction && identity) {
+      addStage(2, ["e5", "e6", "e7", identity.eventId]);
+      addSettlement(2);
+    }
+    if (direction && identity && stageComplete(2)) {
+      const conditional = selectConditional11(identity, eventChoices(), `${sessionId}|${playerId}`);
+      addStage(3, ["e8", "e9", "e10", ...(conditional ? [conditional] : [])]);
+      addSettlement(3);
+    }
+    if (direction && identity && stageComplete(3)) {
+      const conditional = selectConditional14(eventChoices(), `${sessionId}|${playerId}`);
+      addStage(4, ["e12", "e13", ...(conditional ? [conditional] : [])]);
+    }
   }
 
   const choicesByEvent = {};
@@ -256,6 +332,9 @@ export function buildGame(sessionId, playerId, answers) {
     }
   }
 
+  const eventSteps = steps.filter((step) => step.kind === "event");
+  const completed = eventSteps.length > 0 && eventSteps.every((step) => step.answer !== null);
+
   return {
     sessionId,
     playerId,
@@ -266,12 +345,13 @@ export function buildGame(sessionId, playerId, answers) {
     stages,
     choicesByEvent,
     tagCounts,
-    completed: stageComplete(4)
+    completed,
+    route: route || null
   };
 }
 
-export function finalProfile(sessionId, playerId, answers, playerName = "") {
-  const game = buildGame(sessionId, playerId, answers);
+export function finalProfile(sessionId, playerId, answers, playerName = "", route = ACTIVE_ROUTE) {
+  const game = buildGame(sessionId, playerId, answers, route);
   if (!game.completed) return null;
 
   const order = new Map(TAGS.map((tag, index) => [tag.name, index]));
